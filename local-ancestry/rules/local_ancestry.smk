@@ -13,7 +13,7 @@ rule train_model:
          "logs/train_{chrn}.log"
     output:
         f"{SCRATCH}/results/chr{{chrn}}/models/model_chm_chr{{chrn}}/model_chm_chr{{chrn}}.pkl",
-    threads: 10
+    threads: 30
     shell:
         """
         python bin/gnomix/gnomix.py \

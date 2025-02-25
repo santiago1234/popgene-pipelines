@@ -22,7 +22,7 @@ model:
   context_ratio: 0.5  # context for each window will be context_ratio*window_size on each side
   retrain_base: True  # retrain the base models once smoother data has been obtained
   calibrate: False     # calibrate the output probabilities
-  n_cores: 10            # number of CPUs to use, default is maximum
+  n_cores: 30            # number of CPUs to use, default is maximum
 
 inference:
   bed_file_output: True
