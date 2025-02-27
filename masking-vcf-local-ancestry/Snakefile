@@ -3,22 +3,27 @@ INTERVALS_IDS = list(range(1, N_INTERVALS + 1))
 
 # O correpsonds to the Indigenous ancestry
 # to check this run: cat lai-22/query_results.msp|head -n1
-ANC = 0
+configfile: "config.yaml"
+
+ANC = config['ANC']
+SCRATCH = config['scratch']
+RESULTS = config['resultsdir']
+CHROMS = config['chroms']
 N_SPLITS = 100
 
 rule all:
     input:
-        'res/mask_10.vcf.gz'
+        f'{RESULTS}/masked_chr22.vcf.gz',
 
 
 rule split_vcf:
     input:
-        vcf = 'data/query-file.vcf.gz',
-        index = 'data/query-file.vcf.gz.tbi'
+        vcf = config['vcf_gnomix'],
+        index = config['vcf_gnomix'] + ".tbi"
     output:
-        expand('res/query_{index}.vcf.gz', index=range(1, N_SPLITS + 1))
+        expand(f'{SCRATCH}/' + 'vcf-splits/query_chr{{chrn}}_{index}.vcf.gz', index=range(1, N_SPLITS + 1))
     params:
-        out_prefix = 'res/query'
+        out_prefix = f'{SCRATCH}/vcf-splits/query_chr{{chrn}}'
     shell:
         """
         python scripts/vcf_sipliter.py \
@@ -27,19 +32,38 @@ rule split_vcf:
             --n_split {N_SPLITS}
         """
 
+
 rule mask:
     input:
-        vcf = 'res/query_{index}.vcf.gz',
-        msp = 'data/query_results.msp'
+        vcf = f'{SCRATCH}/vcf-splits/query_chr{{chrn}}_{{index}}.vcf.gz',
+        msp = config['msp_file']
     output:
-        'res/mask_{index}.vcf.gz'
+        f'{SCRATCH}/vcfs-mask/chr{{chrn}}_{{index}}.vcf.gz',
+        f'{SCRATCH}/vcfs-mask/chr{{chrn}}_{{index}}.vcf.gz.tbi'
     shell:
         '''
         python scripts/mask_ancestry.py \
             {ANC} \
             {input.vcf} \
             {input.msp} \
-            {output}
-        '''
-        
+            {output[0]}
 
+        bcftools index --tbi {output[0]}
+        '''
+
+
+rule masked_vcf:
+    """
+    Concat the masked vcf into the final one
+    """
+    input:
+        vcfs = expand(f'{SCRATCH}' + '/vcfs-mask/chr{{chrn}}_{index}.vcf.gz', index=range(1, N_SPLITS + 1)),
+        indexes = expand(f'{SCRATCH}' + '/vcfs-mask/chr{{chrn}}_{index}.vcf.gz.tbi', index=range(1, N_SPLITS + 1))
+    output:
+        f'{RESULTS}/masked_chr{{chrn}}.vcf.gz',
+        f'{RESULTS}/masked_chr{{chrn}}.vcf.gz.tbi'
+    shell:
+        '''
+        bcftools concat {input.vcfs} -Oz -o {output[0]}
+        bcftools index --tbi {output[0]}
+        '''

@@ -5,6 +5,18 @@
 Gnomix generates both a VCF file and an MSP file. The [MSP
 file](https://github.com/AI-sandbox/gnomix#output) contains local ancestry
 segment information. This pipeline masks alleles that fall within specific
-ancestry segments by encoding them as missing data *(".|1")*. As a result, the
+ancestry segments by encoding them as missing data `(".|1")`. As a result, the
 remaining non-missing alleles correspond exclusively to the ancestry of
 interest.
+
+```bash
+conda activate mask-vcf-env
+```
+
+Next modify the [config file](config.yaml) for your data.
+
+### Note
+
+Since Gnomix is run with re-phasing, ensure that you mask the rephased query
+VCF—not the original input VCF. If you did not use the rephase option, mask the
+original query VCF instead.
