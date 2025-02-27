@@ -1,12 +1,16 @@
 ## Local Ancestry Pipeline with Gnomix 
 
-To run this pipeline activate the conda env.
+A Snakemake pipeline for [Gnomix](https://github.com/AI-sandbox/gnomix)
+
+To run this pipeline activate the conda environment.
 
 ```bash
 conda activate gnomix
 ```
 
-The pipelines parameter are in the [config file](config/config.yaml)
+The pipelines parameters are in the [config file](config/config.yaml)
+
+Output files will be written to results and scratch directories.
 
 ## NOTES
 

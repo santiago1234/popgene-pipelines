@@ -3,12 +3,19 @@ configfile: "config/config.yaml"
 SCRATCH = config['scratch']
 RESULTS = config['resulstdir']
 MAC = config['mac']
-CHROMS = list(range(21, 23))
+CHROMS = list(range(15, 23))
+CHROMS += [1]
 
 
 rule all:
     input:
         f'{RESULTS}/predictions_bed'
+    output:
+        f'{RESULTS}/global_ancestry.csv'
+    shell:
+        '''
+        python scripts/global_ancestry.py {input} {output}
+        '''
 
 
 include: "rules/prepare_data.smk"
