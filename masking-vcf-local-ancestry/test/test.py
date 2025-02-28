@@ -1,7 +1,7 @@
 """
 Test ancestry masking
 """
-
+import sys
 import pandas as pd
 import allel
 import numpy as np
@@ -153,14 +153,19 @@ def run_test_iteration(ANC):
     print("=" * 50)
 
 
-
 if __name__ == "__main__":
-    # Load the VCF dataset and the MSP file
-    callset = allel.read_vcf("data/mask_10.vcf.gz")
-    msp = pd.read_csv("data/query_results.msp", sep="\t", skiprows=1)
-
-    expected_ancestry = 1
-
-    n_iterations = 1000
+    if len(sys.argv) != 5:
+        print("Usage: python ancestry_masking.py <vcf_file> <msp_file> <expected_ancestry> <iterations>")
+        sys.exit(1)
+    
+    vcf_file = sys.argv[1]
+    msp_file = sys.argv[2]
+    expected_ancestry = int(sys.argv[3])
+    n_iterations = int(sys.argv[4])
+    
+    callset = allel.read_vcf(vcf_file)
+    msp = pd.read_csv(msp_file, sep="\t", skiprows=1)
+    
     for i in range(n_iterations):
         run_test_iteration(expected_ancestry)
+
