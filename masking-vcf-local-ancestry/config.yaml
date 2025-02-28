@@ -1,0 +1,10 @@
+# out vcf generate by gnomix
+vcf_gnomix: "/data/data_vault/smedina/results/MxGentreesDemography/250210-LocalAncestryFreeze3/query_phased_chr{chrn}.vcf.gz"
+msp_file: "/data/data_vault/smedina/results/MxGentreesDemography/250210-LocalAncestryFreeze3/query_results_chr{chrn}.msp"
+scratch: "/data/scratch/smedina-scratch/250227-VCF-masking"
+# ancestry to mask, an integer code, see the 1st line of the msp file
+ANC: 0
+# where to put the results
+resultsdir: "/data/data_vault/smedina/results/MxGentreesDemography/250228-MaskedVCFs"
+chroms:
+  - 22
