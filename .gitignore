@@ -15,7 +15,6 @@ default.profraw
 *.csv
 *.html
 *.Q
-*.yaml
 # plotting scripts unless you really need them (sometimes they are more experimental)
 plot.R
 plt.R
