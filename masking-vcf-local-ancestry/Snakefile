@@ -1,6 +1,3 @@
-N_INTERVALS = 10
-INTERVALS_IDS = list(range(1, N_INTERVALS + 1))
-
 # O correpsonds to the Indigenous ancestry
 # to check this run: cat lai-22/query_results.msp|head -n1
 configfile: "config.yaml"
@@ -13,7 +10,7 @@ N_SPLITS = 100
 
 rule all:
     input:
-        f'{RESULTS}/masked_chr22.vcf.gz',
+        expand(f'{RESULTS}/' + 'masked_chr{chrn}.vcf.gz', chrn=CHROMS)
 
 
 rule split_vcf:
