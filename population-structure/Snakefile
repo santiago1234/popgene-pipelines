@@ -1,0 +1,74 @@
+"""
+Popstructure pipeline
+"""
+
+configfile: "config.yaml"
+
+VCF = config["vcf"]
+SAMPLES = config["samples"]
+SCRATCH = config["scratch"]
+RESDIR = config["resdir"]
+MAC = config["mac"]
+LD = config["ld"]
+CHROMS = config["chrom"]
+ADXCV = config['admixtureCV']
+MASK = config['mask']
+USEMASK = config['usemask']
+# Convert 'Ks' range from string to a Python list
+Ks_range = config["Ks"]  # E.g., "5-13"
+Ks = list(range(int(Ks_range.split("-")[0]), int(Ks_range.split("-")[1]) + 1))
+
+
+include: "rules/pca_umap.smk"
+include: "rules/admixture.smk"
+
+rule all_decomposition:
+    input:
+        # admixture
+        f"{RESDIR}/sample-ids.txt",
+        expand(f"{RESDIR}/" + "gt.{k}.log", k=Ks),
+        # pca
+        f"{RESDIR}/pca.csv"
+
+rule all_admixture:
+    input:
+        f"{RESDIR}/sample-ids.txt",
+        expand(f"{RESDIR}/" + "gt.{k}.log", k=Ks)
+
+rule all_pca:
+    input:
+        f"{RESDIR}/pca.csv"
+
+rule preprocc_vcf:
+    input:
+        vcf = VCF,
+        mask = MASK,
+        samples = SAMPLES
+    output:
+        f"{SCRATCH}/vcfs/preprocc_chr{{chrn}}.vcf.gz",
+        f"{SCRATCH}/vcfs/preprocc_chr{{chrn}}.vcf.gz.tbi"
+    params:
+        MAC = MAC,
+        LD = LD,
+        mask_option=f"-R {MASK}" if USEMASK else ""  # Directly create the string based on USEMASK
+    shell:
+        """
+        bcftools view {params.mask_option} -c{params.MAC} --force-samples -S {input.samples} {input.vcf} |\
+            bcftools +prune -m {params.LD} -f MAX_R2 -Oz -o {output[0]}
+
+        bcftools index {output[0]} --tbi
+        """
+
+
+rule concat_vcf:
+    """
+    Concatenate all chromosomes
+    """
+    input:
+        expand(f"{SCRATCH}/" + "vcfs/preprocc_chr{chrn}.vcf.gz", chrn=CHROMS)
+    output:
+        f"{SCRATCH}/vcfs/preprocc.vcf.gz"
+    shell:
+        """
+        bcftools concat {input} -Oz -o {output}
+        """
