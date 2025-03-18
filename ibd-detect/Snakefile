@@ -1,0 +1,61 @@
+configfile: 'config.yaml'
+
+VCF = config["vcf"]
+SAMPLES = config["samples"]
+SCRATCH = config["scratch"]
+RESDIR = config["resdir"]
+MAF = config["maf"]
+CHROMS = config["chrom"]
+MASK = config['mask']
+USEMASK = config['usemask']
+HAP_IBD = config['HAP_IBD']
+
+
+rule all:
+    input:
+        expand('logs/hdp-ibd-chr{chrn}.log', chrn=CHROMS)
+
+
+rule preprocc_vcf:
+    input:
+        vcf = VCF,
+        mask = MASK,
+        samples = SAMPLES
+    output:
+        f"{SCRATCH}/vcfs/preprocc_chr{{chrn}}.vcf.gz",
+        f"{SCRATCH}/vcfs/preprocc_chr{{chrn}}.vcf.gz.tbi"
+    params:
+        MAF = MAF,
+        mask_option=f"-R {MASK}" if USEMASK else ""  # Directly create the string based on USEMASK
+    shell:
+        """
+        bcftools view {params.mask_option} \
+            --force-samples -S {input.samples} \
+            {input.vcf} |\
+            bcftools +fill-tags -- -t MAF |\
+            bcftools view -i 'INFO/MAF >= {params.MAF}' -Oz -o {output[0]}
+
+        bcftools index {output[0]} --tbi
+        """
+
+
+rule hap_ibd:
+    input:
+        vcf = f"{SCRATCH}/vcfs/preprocc_chr{{chrn}}.vcf.gz",
+        gmap = config['geneticmap']
+    output:
+        multiext(f'{RESDIR}/mex.chr{{chrn}}', '.log', '.ibd.gz', '.hbd.gz')
+    params:
+        outprefix = f'{RESDIR}/mex.chr{{chrn}}'
+    threads: 10
+    resources:
+        mem_gb=50
+    log:
+        'logs/hdp-ibd-chr{chrn}.log'
+    shell:
+        """
+        java -Xmx{resources.mem_gb}g -jar {HAP_IBD} \
+            gt={input.vcf} map={input.gmap} nthreads={threads} \
+            out={params.outprefix} 2>{log}
+        """
+

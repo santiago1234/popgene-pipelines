@@ -3,8 +3,7 @@ configfile: "config/config.yaml"
 SCRATCH = config['scratch']
 RESULTS = config['resulstdir']
 MAC = config['mac']
-CHROMS = list(range(15, 23))
-CHROMS += [1]
+CHROMS = config['chroms']
 
 
 rule all:

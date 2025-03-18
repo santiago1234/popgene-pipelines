@@ -1,0 +1,32 @@
+vcf: '/data/data_vault/smedina/data/genome-asia/2412-GenomeAsiaFreeze3/analysis-freeze-vcfs/mxb_chr{chrn}.vcf.gz'
+samples: '/home/smedina/treesdemography/experiments/25-03-14-IBD-segments/data/samples.txt' # samples to include in the analysis
+scratch: '/home/smedina/scratch/250314-ibd'  # scratch dir for temporal files
+resdir: '/data/data_vault/smedina/results/MxGentreesDemography/250314-IBDsegments'
+HAP_IBD: 'bin/hap-ibd.jar' # the hap ibd program
+mask: '/data/data_vault/smedina/data/common-resources/1000_genomes_mask/20160622.allChr.mask.bed'
+usemask: True
+maf: 0.1 # This value is suggested by Brian Browning
+geneticmap: '/data/data_vault/smedina/data/common-resources/genetic_maps/beagle/plink.chr{chrn}.GRCh38.withchrprefix.map'
+chrom: # Chromosomes to include in the analysis # Chromosomes to include in the analysis
+  - 1
+  - 2
+  - 3
+  - 4
+  - 5
+  - 6
+  - 7
+  - 8
+  - 9
+  - 10
+  - 11
+  - 12
+  - 13
+  - 14
+  - 15
+  - 16
+  - 17
+  - 18
+  - 19
+  - 20
+  - 21
+  - 22
