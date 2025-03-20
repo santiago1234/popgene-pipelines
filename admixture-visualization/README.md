@@ -36,5 +36,5 @@ snakemake -c1 --configfile=config.yaml all
 ## Run pong
 
 ```bash
-pong -m pong_filemap.txt -i ind2pop.txt -n pop_order.txt
+pong -m file_map.txt -i ind2pop.txt -n pop_order.txt
 ```
