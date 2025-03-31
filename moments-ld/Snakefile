@@ -1,0 +1,15 @@
+configfile: "config.yaml"
+
+
+MASK = config['mask']
+SCRATCH = config['scratch']
+VCF = config['vcf']
+POPFILE = config['popfile']
+CHROMS = list(range(1, 23))
+
+include: 'rules/process_vcf.smk'
+
+rule all:
+    input:
+        f"{SCRATCH}/vcfs/preprocc.vcf.gz"
+

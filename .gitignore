@@ -1,4 +1,5 @@
 local-ancestry/bin
+moments-ld/moments
 ibd-detect/bin
 # Project gitignore
 Untitled.ipynb
