@@ -5,11 +5,12 @@ MASK = config['mask']
 SCRATCH = config['scratch']
 VCF = config['vcf']
 POPFILE = config['popfile']
+RECMAP = config['recmap']
 CHROMS = list(range(1, 23))
+CHUNKS = list(range(1, 101))
 
-include: 'rules/process_vcf.smk'
+include: 'rules/process_data.smk'
 
 rule all:
     input:
-        f"{SCRATCH}/vcfs/preprocc.vcf.gz"
-
+        f"{SCRATCH}/bootstrapped_ld_stats.pkl"

@@ -1,0 +1,89 @@
+rule sample_list:
+    input:
+        POPFILE
+    output:
+        f'{SCRATCH}/samples.txt'
+    shell:
+        """
+        sed 1d {input} | cut -f1 -d' ' >{output}
+        """
+
+
+rule preprocess_vcf:
+    input:
+        vcf = VCF,
+        mask = MASK,
+        samples = f'{SCRATCH}/samples.txt'
+    output:
+        temp(f"{SCRATCH}/vcfs/preprocc_chr{{chrn}}.vcf.gz"),
+        temp(f"{SCRATCH}/vcfs/preprocc_chr{{chrn}}.vcf.gz.tbi")
+    shell:
+        """
+        bcftools view -R {input.mask} -S {input.samples} \
+            -c1 -m2 -M2 -v snps {input.vcf} -Oz -o {output[0]}
+
+        bcftools index {output[0]} --tbi
+        """
+
+
+rule concat_vcf:
+    """
+    Concatenate all chromosomes
+    """
+    input:
+        vcfs = expand(f"{SCRATCH}/" + "vcfs/preprocc_chr{chrn}.vcf.gz", chrn=CHROMS),
+        indexes = expand(f"{SCRATCH}/" + "vcfs/preprocc_chr{chrn}.vcf.gz.tbi", chrn=CHROMS)
+    output:
+        f"{SCRATCH}/vcfs/preprocc.vcf.gz"
+    shell:
+        """
+        bcftools concat {input.vcfs} -Oz -o {output}
+        """
+
+
+rule process_rec_map:
+    input:
+       RECMAP 
+    output:
+        f'{SCRATCH}/recmaps/chr{{chrn}}.txt'
+    shell:
+        """
+        awk 'BEGIN {{OFS="\t"}} FNR == 1 {{print "pos", "cM"}} FNR > 1 {{print $1, $3}}' {input} > {output}
+        """
+
+
+rule compute_ld_stats:
+    input:
+        vcf = f"{SCRATCH}/vcfs/preprocc.vcf.gz",
+        bed = "data/chunks_bed/chunk_{chunk}.bed",
+        pop_file = POPFILE,
+        rec_maps = expand(f'{SCRATCH}' + '/recmaps/chr{chrn}.txt', chrn=CHROMS)
+    output:
+        f"{SCRATCH}/ld_stats/ld_stats_chunk_{{chunk}}.pkl"
+    params:
+        rec_maps_dir = f'{SCRATCH}/recmaps'
+    shell:
+        """
+        python scripts/compute_ld_statistics.py \
+            --vcf_file {input.vcf} \
+            --bed_file {input.bed} \
+            --pop_file {input.pop_file} \
+            --rec_maps_dir {params.rec_maps_dir} \
+            --output {output}
+        """
+
+
+rule bootstrap_ld_stats:
+    input:
+        ld_chunks = expand(f"{SCRATCH}/" + "ld_stats/ld_stats_chunk_{chunk}.pkl", chunk=CHUNKS)
+    output:
+        f"{SCRATCH}/bootstrapped_ld_stats.pkl"
+    params:
+        input_dir = f'{SCRATCH}/ld_stats'
+    shell:
+        """
+        python scripts/load_region_ld_stats.py \
+            --input_dir {params.input_dir} \
+            --output_file {output}
+        """
+
