@@ -1,0 +1,12 @@
+description: Three-epoch single-deme model (Maya) with constant sizes in each epoch.
+time_units: generations
+demes:
+  - name: Maya
+    description: A single population that changes size at two points in the past.
+    epochs:
+      - start_size: 10000
+        end_time: 1100
+      - start_size: 100
+        end_time: 300
+      - start_size: 1000
+        end_time: 0

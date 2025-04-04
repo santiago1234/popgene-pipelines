@@ -1,5 +1,6 @@
 popfile: 'example-data/popfile.txt'
 vcf: '/data/data_vault/smedina/data/genome-asia/2412-GenomeAsiaFreeze3/analysis-freeze-vcfs/mxb_chr{chrn}.vcf.gz'
 scratch: '/data/tmp/smedina/250331-MomentsLD'
+resultsdir: 'example-data/results' # where to put results data
 mask: '/data/data_vault/smedina/data/common-resources/1000_genomes_mask/20160622.allChr.mask.bed'
 recmap: '/data/data_vault/smedina/data/common-resources/genetic_maps/shapeit4/chr{chrn}.b38.gmap'

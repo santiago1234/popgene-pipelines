@@ -77,7 +77,7 @@ rule bootstrap_ld_stats:
     input:
         ld_chunks = expand(f"{SCRATCH}/" + "ld_stats/ld_stats_chunk_{chunk}.pkl", chunk=CHUNKS)
     output:
-        f"{SCRATCH}/bootstrapped_ld_stats.pkl"
+        f"{RESULTSDIR}/ld-stats/bootstrapped_ld_stats.pkl"
     params:
         input_dir = f'{SCRATCH}/ld_stats'
     shell:

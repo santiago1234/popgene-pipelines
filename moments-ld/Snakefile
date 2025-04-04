@@ -3,6 +3,7 @@ configfile: "config.yaml"
 
 MASK = config['mask']
 SCRATCH = config['scratch']
+RESULTSDIR = config['resultsdir']
 VCF = config['vcf']
 POPFILE = config['popfile']
 RECMAP = config['recmap']
@@ -13,4 +14,4 @@ include: 'rules/process_data.smk'
 
 rule all:
     input:
-        f"{SCRATCH}/bootstrapped_ld_stats.pkl"
+        f"{RESULTSDIR}/ld-stats/bootstrapped_ld_stats.pkl"

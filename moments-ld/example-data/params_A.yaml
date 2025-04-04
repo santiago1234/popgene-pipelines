@@ -1,0 +1,10 @@
+parameters:
+- name: N_E
+  description: Bottleneck size for the entry to the americas
+  values:
+  - demes:
+      Maya:
+        epochs:
+          1: start_size
+  lower_bound: 10
+  upper_bound: 1000
