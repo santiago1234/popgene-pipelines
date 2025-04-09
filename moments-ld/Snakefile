@@ -10,8 +10,13 @@ RECMAP = config['recmap']
 CHROMS = list(range(1, 23))
 CHUNKS = list(range(1, 101))
 
+print(config["models"].keys())
 include: 'rules/process_data.smk'
+include: 'rules/inference.smk'
 
 rule all:
     input:
-        f"{RESULTSDIR}/ld-stats/bootstrapped_ld_stats.pkl"
+        expand(
+            f'{RESULTSDIR}/' + 'inference/{model}.yaml',
+            model=config["models"].keys()
+        )

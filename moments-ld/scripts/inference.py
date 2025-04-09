@@ -1,0 +1,93 @@
+#!/usr/bin/env python3
+
+import pickle
+import demes
+import numpy as np
+import pandas as pd
+import moments.LD
+import moments.Demes
+import argparse
+
+def main():
+    parser = argparse.ArgumentParser(
+        description="Run LD-based demographic inference using moments.Demes."
+    )
+
+    parser.add_argument(
+        "--demes-graph",
+        required=True,
+        help="Path to the input Demes model YAML file."
+    )
+    parser.add_argument(
+        "--params",
+        required=True,
+        help="Path to the inference parameter YAML file."
+    )
+    parser.add_argument(
+        "--ld-stats",
+        required=True,
+        help="Path to the bootstrapped LD statistics pickle file."
+    )
+    parser.add_argument(
+        "--output-model",
+        required=True,
+        help="Path where the inferred model YAML will be saved."
+    )
+    parser.add_argument(
+        "--output-csv",
+        required=True,
+        help="Path to save a CSV table with optimized parameter values."
+    )
+    parser.add_argument(
+        "--verbose",
+        type=int,
+        default=100,
+        help="Verbosity level for optimization output (default: 100)."
+    )
+
+    args = parser.parse_args()
+
+    # === Fixed recombination bins ===
+    r_bins = np.logspace(-6, -3, 7)
+
+    # === Load LD statistics ===
+    with open(args.ld_stats, 'rb') as f:
+        ld_data = pickle.load(f)
+
+    means, varcovs = moments.LD.Inference.remove_normalized_data(
+        ld_data["means"],
+        ld_data["varcovs"],
+        normalization=0,
+        num_pops=len(ld_data["pops"])
+    )
+
+    # === Run inference ===
+    result = moments.Demes.Inference.optimize_LD(
+        deme_graph=args.demes_graph,
+        inference_options=args.params,
+        rs=r_bins,
+        means=means,
+        varcovs=varcovs,
+        pop_ids=ld_data["pops"],
+        normalization=ld_data["pops"][0],
+        output=args.output_model,
+        verbose=args.verbose,
+        overwrite=True
+    )
+
+    # === Save results ===
+    param_names, optimal_values, log_likelihood = result
+
+    results_df = pd.DataFrame({
+        "parameter": param_names,
+        "value": optimal_values
+    })
+    results_df.to_csv(args.output_csv, index=False)
+
+    print("Inference complete.")
+    print("Log-likelihood:", log_likelihood)
+    print(results_df)
+
+if __name__ == "__main__":
+    main()
+

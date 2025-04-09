@@ -4,3 +4,21 @@ scratch: '/data/tmp/smedina/250331-MomentsLD'
 resultsdir: 'example-data/results' # where to put results data
 mask: '/data/data_vault/smedina/data/common-resources/1000_genomes_mask/20160622.allChr.mask.bed'
 recmap: '/data/data_vault/smedina/data/common-resources/genetic_maps/shapeit4/chr{chrn}.b38.gmap'
+models:
+# Models to test in the inference pipeline.
+# Each model must have:
+#   - a unique name (the key of the dictionary)
+#   - a 'graph' field: path to the Demes model YAML file
+#   - a 'params' field: path to the parameters YAML file for inference
+#
+# Syntax example:
+# models:
+#   model_name:
+#     graph: path/to/model_graph.yaml
+#     params: path/to/inference_params.yaml
+#
+# You can define as many models as needed.'''')
+models:
+  model_A:
+    graph: 'example-data/model_A.yaml'
+    params: 'example-data/params_A.yaml'
