@@ -62,6 +62,8 @@ rule compute_ld_stats:
         f"{SCRATCH}/ld_stats/ld_stats_chunk_{{chunk}}.pkl"
     params:
         rec_maps_dir = f'{SCRATCH}/recmaps'
+    log:
+        f"{SCRATCH}/logs/compute_ld_stats_chunk_{{chunk}}.log"
     shell:
         """
         python scripts/compute_ld_statistics.py \
@@ -69,7 +71,7 @@ rule compute_ld_stats:
             --bed_file {input.bed} \
             --pop_file {input.pop_file} \
             --rec_maps_dir {params.rec_maps_dir} \
-            --output {output}
+            --output {output} &> {log}
         """
 
 

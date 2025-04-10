@@ -17,7 +17,7 @@ models:
 #     graph: path/to/model_graph.yaml
 #     params: path/to/inference_params.yaml
 #
-# You can define as many models as needed.'''')
+# You can define as many models as needed.
 models:
   model_A:
     graph: 'example-data/model_A.yaml'

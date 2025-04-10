@@ -8,7 +8,19 @@ VCF = config['vcf']
 POPFILE = config['popfile']
 RECMAP = config['recmap']
 CHROMS = list(range(1, 23))
-CHUNKS = list(range(1, 101))
+
+# Initial full range of chunks
+CHUNKS = list(range(1, 970))
+
+# LOW DENSITY VARIANT CHUNKS I determined this using a manual inspection
+low_density_chunks = [ 41, 42, 43, 44, 45, 46, 47, 48, 49, 114, 195, 231, 530,
+531, 532, 533, 534, 535, 536, 537, 538, 563, 626, 654, 700, 701, 702, 703, 704,
+705, 739, 740, 741, 742, 743, 744, 775, 776, 777, 778, 779, 780, 781, 821, 822,
+823, 839, 848, 873, 874, 924, 937, 938, 939, 940, 953, 954, 955, 956, 957 ]
+
+# Filter CHUNKS to exclude low-density chunks
+# these should work to compute the covariances up to 7 populations
+CHUNKS = [chunk for chunk in CHUNKS if chunk not in low_density_chunks]
 
 print(config["models"].keys())
 include: 'rules/process_data.smk'
@@ -16,7 +28,8 @@ include: 'rules/inference.smk'
 
 rule all:
     input:
-        expand(
-            f'{RESULTSDIR}/' + 'inference/{model}.yaml',
-            model=config["models"].keys()
-        )
+        f"{RESULTSDIR}/ld-stats/bootstrapped_ld_stats.pkl"
+        #expand(
+        #    f'{RESULTSDIR}/' + 'inference/{model}.yaml',
+        #    model=config["models"].keys()
+        #)
