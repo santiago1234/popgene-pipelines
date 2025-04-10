@@ -30,7 +30,8 @@ def get_ld_stats(vcf_file, bed_file, rec_map_file, pop_file, r_bins=None):
     chrom = get_chrom(bed_file)
     pops = get_pops(pop_file)
     if r_bins is None:
-        r_bins = np.logspace(-6, -3, 7)
+        r_bins = np.logspace(-6, -3, 15)
+        r_bins = np.concatenate(([0], r_bins)
 
     return moments.LD.Parsing.compute_ld_statistics(
         vcf_file=vcf_file,

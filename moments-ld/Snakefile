@@ -28,8 +28,8 @@ include: 'rules/inference.smk'
 
 rule all:
     input:
-        f"{RESULTSDIR}/ld-stats/bootstrapped_ld_stats.pkl"
-        #expand(
-        #    f'{RESULTSDIR}/' + 'inference/{model}.yaml',
-        #    model=config["models"].keys()
-        #)
+        f"{RESULTSDIR}/ld-stats/bootstrapped_ld_stats.pkl",
+        expand(
+            f'{RESULTSDIR}/' + 'inference/{model}.yaml',
+            model=config["models"].keys()
+        )
