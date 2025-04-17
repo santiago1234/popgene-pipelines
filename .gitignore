@@ -6,6 +6,7 @@ Untitled.ipynb
 default.profraw
 # Ignore data files
 *.placeholder
+*.pkl
 *.rds
 *.DS_Store
 *.h5
