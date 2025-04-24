@@ -1,44 +1,86 @@
-## Local Ancestry Pipeline with Gnomix 
+# 🧬 Local Ancestry Pipeline with Gnomix
 
-A Snakemake pipeline for [Gnomix](https://github.com/AI-sandbox/gnomix)
+This is a [Snakemake](https://snakemake.readthedocs.io/) pipeline for running local ancestry inference using [Gnomix](https://github.com/AI-sandbox/gnomix). It automates data preprocessing, inference, and visualization of local ancestry karyograms.
 
-To run this pipeline activate the conda environment.
+---
+
+## 🚀 Getting Started
+
+### 1. **Activate Conda Environment**
+
+Before running the pipeline, activate the `gnomix` Conda environment:
 
 ```bash
 conda activate gnomix
 ```
 
-The pipelines parameters are in the [config file](config/config.yaml)
+### 2. **Configure Parameters**
 
-Output files will be written to results and scratch directories.
+Edit the pipeline parameters in the configuration file:
 
-## Local ancestry visualization
+```yaml
+config/config.yaml
+```
 
-Visualizing karyograms with predicted local ancestry.
+This file defines input paths, model parameters, reference panels, and runtime options.
+
+---
+
+## 🗂 Output
+
+The pipeline writes results to the following directories:
+
+- `results/`: main output files (e.g., ancestry calls)
+- `scratch/`: intermediate and temporary files
+
+---
+
+## 📊 Local Ancestry Visualization
+
+To generate karyogram plots for local ancestry predictions:
 
 ```bash
-# example
+Rscript scripts/plot-karyogram.R <haplotype0.bed> <haplotype1.bed>
+```
+
+**Example:**
+
+```bash
 Rscript scripts/plot-karyogram.R 4YUC_AT06_S4_0.bed 4YUC_AT06_S4_1.bed
- ```
+```
 
-## NOTES
+The script produces a visual summary of local ancestry along chromosomes.
 
-- `2025-02-25 18:01`  I got the following error for large chromosomes (1-2):
+---
 
-    ```bash
-    1072/1077^MPhasing individual 1073/1077^MPhasing individual 1074/1077^MPhasing individual 1075/1077^MPhasing individual 1076/1077^MPhasing individual 1077/1077
-    Writing phased SNPs to disk...
-    /data/users/smedina/proyectos/popgene-pipelines/local-ancestry/bin/gnomix/src/utils.py:313: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead.  To get a de-fragmented frame, use `newframe = frame.copy()`
-      df[data_samples[i]] = genotype_person]]))
-    ...
-	self._send_bytes(_ForkingPickler.dumps(obj))
-  	File "/data/users/smedina/miniforge3/envs/gnomix/lib/python3.7/multiprocessing/connection.py", line 393, in 
-    header = struct.pack("!i", n)
-	struct.error: 'i' format requires -2147483648 <= number <= 2147483647
-    ```
-	
-	A solution is just to simply increase the number of cores, that seems to
-solve the problem, I was using 10 to 30 for example.
-- `2025-02-15 01:16` the config file for gnomix should be in this direcoty if
-  not then sing a pretrained model does not work. This is just in the case that
-  i make batches of the query data, but see the note above.
+## ⚠️ Notes & Troubleshooting
+
+### Performance warning for large chromosomes (chr1–2)
+
+On large chromosomes, Gnomix may raise the following warning and crash due to memory or multiprocessing issues:
+
+```
+PerformanceWarning: DataFrame is highly fragmented...
+struct.error: 'i' format requires -2147483648 <= number <= 2147483647
+```
+
+**Solution:** Increase the number of processing cores. For example:
+
+```yaml
+cores: 30
+```
+
+Using more than 10 cores typically prevents the crash.
+
+---
+
+### Config file location requirement
+
+When using a **pretrained model** and processing **query samples in batches**, ensure that the config file remains in the default path:
+
+```text
+config/config.yaml
+```
+
+Otherwise, Gnomix will fail to load the pretrained model. If you're batching query data, keep all runs consistent with the same config file structure.
+
