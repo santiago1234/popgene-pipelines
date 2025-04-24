@@ -6,6 +6,8 @@ rule run_inference:
     output:
         model=f"{RESULTSDIR}/inference/{{model}}.yaml",
         csv=f"{RESULTSDIR}/inference/{{model}}.csv"
+    log:
+        f"{RESULTSDIR}/inference/{{model}}.log"
     shell:
         """
         python scripts/inference.py \
@@ -13,5 +15,5 @@ rule run_inference:
             --params {input.parameters} \
             --ld-stats {input.ld_stats} \
             --output-model {output.model} \
-            --output-csv {output.csv}
+            --output-csv {output.csv} > {log} 2>&1
         """

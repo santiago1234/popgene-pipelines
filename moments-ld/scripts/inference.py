@@ -49,6 +49,7 @@ def main():
 
     # === Fixed recombination bins ===
     r_bins = np.logspace(-6, -3, 15)
+    #r_bins = np.concatenate(([0], r_bins))
 
     # === Load LD statistics ===
     with open(args.ld_stats, 'rb') as f:

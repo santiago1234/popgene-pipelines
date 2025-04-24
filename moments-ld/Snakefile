@@ -1,4 +1,4 @@
-configfile: "config.yaml"
+#configfile: "config.yaml"
 
 
 MASK = config['mask']
@@ -11,6 +11,7 @@ CHROMS = list(range(1, 23))
 
 # Initial full range of chunks
 CHUNKS = list(range(1, 970))
+print(config['models'].keys())
 
 # LOW DENSITY VARIANT CHUNKS I determined this using a manual inspection
 low_density_chunks = [ 41, 42, 43, 44, 45, 46, 47, 48, 49, 114, 195, 231, 530,
@@ -22,7 +23,8 @@ low_density_chunks = [ 41, 42, 43, 44, 45, 46, 47, 48, 49, 114, 195, 231, 530,
 # these should work to compute the covariances up to 7 populations
 CHUNKS = [chunk for chunk in CHUNKS if chunk not in low_density_chunks]
 
-print(config["models"].keys())
+print(config["models"])
+
 include: 'rules/process_data.smk'
 include: 'rules/inference.smk'
 
