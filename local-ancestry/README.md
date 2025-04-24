@@ -12,6 +12,15 @@ The pipelines parameters are in the [config file](config/config.yaml)
 
 Output files will be written to results and scratch directories.
 
+## Local ancestry visualization
+
+Visualizing karyograms with predicted local ancestry.
+
+```bash
+# example
+Rscript scripts/plot-karyogram.R 4YUC_AT06_S4_0.bed 4YUC_AT06_S4_1.bed
+ ```
+
 ## NOTES
 
 - `2025-02-25 18:01`  I got the following error for large chromosomes (1-2):
