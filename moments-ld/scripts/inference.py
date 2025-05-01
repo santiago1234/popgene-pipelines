@@ -73,6 +73,8 @@ def main():
         normalization=ld_data["pops"][0],
         output=args.output_model,
         verbose=args.verbose,
+        perturb=1,
+        maxiter=10000,
         overwrite=True
     )
 
@@ -80,9 +82,10 @@ def main():
     param_names, optimal_values, log_likelihood = result
 
     results_df = pd.DataFrame({
-        "parameter": param_names,
-        "value": optimal_values
+        "parameter": param_names + ["log_likelihood"],
+        "value": list(optimal_values) + [log_likelihood]
     })
+
     results_df.to_csv(args.output_csv, index=False)
 
     print("Inference complete.")

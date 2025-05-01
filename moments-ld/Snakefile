@@ -34,4 +34,8 @@ rule all:
         expand(
             f'{RESULTSDIR}/' + 'inference/{model}.yaml',
             model=config["models"].keys()
+        ),
+        expand(
+            f"{RESULTSDIR}/inference/{{model}}_ld_plot.png",
+            model=config["models"].keys()
         )
