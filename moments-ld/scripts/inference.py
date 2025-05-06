@@ -73,7 +73,8 @@ def main():
         normalization=ld_data["pops"][0],
         output=args.output_model,
         verbose=args.verbose,
-        perturb=1,
+        perturb=0.3,
+        log=True,
         maxiter=10000,
         overwrite=True
     )

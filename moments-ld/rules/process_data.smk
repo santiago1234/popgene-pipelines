@@ -51,10 +51,38 @@ rule process_rec_map:
         awk 'BEGIN {{OFS="\t"}} FNR == 1 {{print "pos", "cM"}} FNR > 1 {{print $1, $3}}' {input} > {output}
         """
 
+rule compute_ld_in_first_chunk:
+    """
+    I first compute the first chunk because the ld stats computation
+    generates and h5 file, I think if I run this in parallel prior to having this file
+    it fails
+    """
+    input:
+        vcf = f"{SCRATCH}/vcfs/preprocc.vcf.gz",
+        bed = "data/chunks_bed/chunk_1.bed",
+        pop_file = POPFILE,
+        rec_maps = expand(f'{SCRATCH}' + '/recmaps/chr{chrn}.txt', chrn=CHROMS)
+    output:
+        f"{SCRATCH}/ld_stats/ld_stats_chunk_1.pkl",
+        f"{SCRATCH}/vcfs/preprocc.h5"
+    params:
+        rec_maps_dir = f'{SCRATCH}/recmaps'
+    log:
+        f"{SCRATCH}/logs/compute_ld_stats_chunk_1.log"
+    shell:
+        """
+        python scripts/compute_ld_statistics.py \
+            --vcf_file {input.vcf} \
+            --bed_file {input.bed} \
+            --pop_file {input.pop_file} \
+            --rec_maps_dir {params.rec_maps_dir} \
+            --output {output[0]} &> {log}
+        """
 
 rule compute_ld_stats:
     input:
         vcf = f"{SCRATCH}/vcfs/preprocc.vcf.gz",
+        h5 = f"{SCRATCH}/vcfs/preprocc.h5",
         bed = "data/chunks_bed/chunk_{chunk}.bed",
         pop_file = POPFILE,
         rec_maps = expand(f'{SCRATCH}' + '/recmaps/chr{chrn}.txt', chrn=CHROMS)
