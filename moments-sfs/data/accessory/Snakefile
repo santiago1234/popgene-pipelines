@@ -1,0 +1,25 @@
+N_CHUNKS = 100
+CHUNKS = list(range(1, N_CHUNKS + 1)) # the list of chunks
+SCRATCH = '/data/tmp/smedina/250507-SFSdata'
+MASK = '/data/data_vault/smedina/data/common-resources/1000_genomes_mask/20160622.allChr.mask.bed'
+GENOME_FASTA = '/data/data_vault/smedina/data/common-resources/genomes/GRCh38.primary_assembly.genome.fa'
+
+
+include: 'rules/chunkgenome.smk'
+include: 'rules/mutationrates.smk'
+
+
+rule all:
+    input:
+        'data/mL-whole-genome.txt'
+
+
+rule get_regions:
+    output:
+        'data/regions/noncoding_regions.bed'
+    shell:
+        '''
+        Rscript scripts/get_noncoding_regions.R
+        '''
+
+
