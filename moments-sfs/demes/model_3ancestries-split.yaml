@@ -1,0 +1,75 @@
+description: >
+  Demographic model representing three major Indigenous ancestries in ancient Mexico:
+  northern ancestry (Tarahumara), central Mesoamerican ancestry (Mixe), and southeastern Mayan ancestry (Tzotzil).
+  Mixe represents the ancestral Native American population, with a constant size during an early epoch.
+  Tarahumara and Tzotzil split from Mixe around 8000 years ago. The model also includes a European population
+  and recent admixture pulses into each Indigenous group, reflecting colonial contact approximately 400 years ago.
+
+time_units: years
+generation_time: 29
+
+demes:
+  - name: ancestral
+    description: Ancestral population (parameters from doi.org/10.1101/2023.03.06.531060)
+    epochs:
+      - end_time: 483457
+        start_size: 13580  # ancestral/root
+      - end_time: 88347
+        start_size: 27142  # anatomically modern humans
+      - end_time: 40000
+        start_size: 1834   # Bottleneck out-of-Africa population
+
+  - name: European
+    description: European population
+    ancestors: [ancestral]
+    epochs:
+      - start_size: 2761
+        end_time: 0
+
+    # The Mixe population is used as a proxy for the founding Native American
+    # lineage, with its early epochs modeling the Beringian standstill and
+    # subsequent expansion.
+  - name: Mixe
+    description: Represents central Mesoamerican ancestry and ancestral Native American population
+    ancestors: [ancestral]
+    epochs:
+      # Represents early Native American history including the Beringian standstill (~25–16 kya)
+      # and the initial colonization of the Americas (~16–8 kya), both periods characterized by small to moderate population sizes.
+      # Supported by genetic bottleneck evidence (Moreno-Mayar et al., 2018) and archaeological records of rapid dispersal (Raghavan et al., 2015).
+      # Early Native American history during the Beringian standstill (~25–16 kya)
+      - start_size: 1000
+        end_time: 16000
+    # Initial colonization of the Americas (~16–8 kya), moderate population sizes
+      - start_size: 2400
+        end_time: 8000
+      # Represents stable or moderate growth during the Holocene (~8 kya–present), consistent with archaeological evidence of stable settlements and moderate population densities in Mesoamerica (Moreno-Estrada et al., 2014; Scheib et al., 2018).
+      - start_size: 5000
+        end_time: 0
+
+
+  - name: Tzotzil
+    description: Represents southeastern Mayan Indigenous ancestry
+    ancestors: [Mixe]
+    start_time: 5500
+    epochs:
+      - start_size: 3000
+        end_time: 0
+
+
+migrations:
+  - demes: [Mixe, Tzotzil]
+    rate: 1e-4
+
+
+pulses:
+
+  - sources: [European]
+    dest: Mixe
+    time: 400
+    proportions: [0.004]
+
+  - sources: [European]
+    dest: Tzotzil
+    time: 400
+    proportions: [0.008]
+

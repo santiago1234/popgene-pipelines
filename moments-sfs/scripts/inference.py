@@ -32,7 +32,6 @@ def main():
     # Load and process SFS
     print("Loading and projecting folded SFS")
     sf = pickle.load(open(args.sfs_file, "rb"))
-    sf = sf.project([16, 16, 16])
     sf = sf.fold()
 
     # Run inference
@@ -43,7 +42,10 @@ def main():
         output=args.output_model,
         fit_ancestral_misid=False,
         uL=ml,
+        perturb=0.3,
+        maxiter=10000,
         verbose=args.verbose,
+        log=True,
         overwrite=True
     )
 

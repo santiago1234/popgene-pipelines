@@ -1,0 +1,111 @@
+parameters: # Split time parameters
+
+#  - name: T_EUR_NAT_split
+#    description: Time when Europeans split from the ancestral native american
+#    lower_bound: 35000
+#    upper_bound: 60000
+#    values:
+#    - demes:
+#        ancestral:
+#          epochs:
+#            2: end_time
+
+
+
+  - name: T_TZO_split
+    description: Time when Tzotzil split from Mixe
+#    lower_bound: 2000
+    values:
+      - demes:
+          Tzotzil: start_time
+
+  # Population sizes for Ancestral population epochs
+  - name: Ne_ANC_epoch1
+    description: Size of ancestral population at root epoch (~500 kya)
+    lower_bound: 1000
+    upper_bound: 50000
+    values:
+      - demes:
+          ancestral:
+            epochs:
+              0: start_size
+
+  - name: Ne_ANC_epoch2
+    description: Size of ancestral population around anatomically modern humans epoch (~90 kya)
+    lower_bound: 1000
+    upper_bound: 50000
+    values:
+      - demes:
+          ancestral:
+            epochs:
+              1: start_size
+
+  - name: Ne_ANC_epoch3
+    description: Size during Out-of-Africa bottleneck (~25 kya)
+    lower_bound: 100
+    upper_bound: 5000
+    values:
+      - demes:
+          ancestral:
+            epochs:
+              2: start_size
+
+  # Population sizes for Mixe epochs
+  # Population sizes for Mixe epochs
+  - name: Ne_MIX_epoch1
+    description: Population size during the Beringian standstill (~25–16 kya)
+    lower_bound: 100
+    upper_bound: 10000
+    values:
+      - demes:
+          Mixe:
+            epochs:
+              0: start_size
+  
+#  - name: Ne_MIX_epoch2
+#    description: Population size during the initial colonization of the Americas (~16–8 kya)
+#    lower_bound: 100
+#    upper_bound: 15000
+#    values:
+#      - demes:
+#          Mixe:
+#            epochs:
+#              1: start_size
+#  
+  - name: Ne_MIX_epoch3
+    description: Holocene population size for Mixe (~8 kya–present)
+    lower_bound: 100
+    upper_bound: 15000
+    values:
+      - demes:
+          Mixe:
+            epochs:
+              2: start_size
+
+  # Population size for Tzotzil epoch
+  - name: Ne_TZO_modern
+    description: Modern-day Tzotzil effective population size
+    lower_bound: 100
+    upper_bound: 30000
+    values:
+      - demes:
+          Tzotzil:
+            epochs:
+              0: start_size
+
+    # Effective population sizes for European population
+  - name: Ne_EUR_modern
+    lower_bound: 10
+    upper_bound: 30000
+    values:
+      - demes:
+          European:
+            epochs:
+              0: start_size
+
+# migration parameters
+  - name: mMixe_Tzotzil
+    description: migration rate between Mixe and Tzotzil
+    values:
+    - migrations:
+        0: rate
