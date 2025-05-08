@@ -1,0 +1,10 @@
+# pre-generated data
+chunks: 'data/accessory/data/chunks/chunk_masked_noncoding_{i}.bed'
+n_chunks: 100
+mLs: 'data/accessory/data/mLs/chunk_{i}.txt'
+mLgenome: 'data/accessory/data/mL-whole-genome.txt'
+# user input data
+GENOME_FASTA: '/data/data_vault/smedina/data/common-resources/genomes/GRCh38.primary_assembly.genome.fa'
+popfile: '/home/smedina/treesdemography/inference-moments-ld/models/250408-3ancestries/popfile.txt'
+vcf: '/data/data_vault/smedina/data/genome-asia/2412-GenomeAsiaFreeze3/analysis-freeze-vcfs/mxb_chr{chrn}.vcf.gz'
+scratch: '/data/tmp/smedina/250507-SFS_3ancestries'

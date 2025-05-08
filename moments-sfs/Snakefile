@@ -1,0 +1,16 @@
+configfile: "config.yaml"
+
+VCF = config['vcf']
+POPFILE = config['popfile']
+SCRATCH = config['scratch']
+GENOME_FASTA = config['GENOME_FASTA']
+CHUNK = config['chunks']
+N_CHUNKS = config['n_chunks']
+CHUNKS = list(range(1, N_CHUNKS+1))
+
+include: 'rules/compute_sfs.smk'
+
+
+rule all:
+    input:
+        f'{SCRATCH}/sfs_whole_genome.pkl'
