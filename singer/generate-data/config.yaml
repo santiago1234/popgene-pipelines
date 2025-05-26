@@ -1,0 +1,7 @@
+SCRATCH: '/data/scratch/smedina-scratch/241104-SingerInputFreeze1'
+GENETIC_MAP: '/data/data_vault/smedina/data/common-resources/genetic_maps/shapeit4/chr{chrn}.b38.gmap'
+ANC_GENOME: '/data/data_vault/smedina/data/common-resources/homo_sapiens_ancestor_GRCh38/homo_sapiens_ancestor_{chrn}.fa'
+MASK: '/data/data_vault/smedina/data/common-resources/1000_genomes_mask/20160622.allChr.mask.bed'
+POPINFO: 'data/chr22.meta.csv'
+VCF: '/data/users/smedina/smedina/projects/genome-america/data/generated/23-06-07-AnalysisFreeze/data/non-masked/mex-chr{chrn}.vcf.gz' # input vcf containing samples
+RESULTS: '/data/data_vault/smedina/results/MxGentreesDemography/241104-SingerInputFreeze1' # directory for final results

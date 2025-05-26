@@ -1,0 +1,232 @@
+
+configfile: 'config.yaml'
+
+CHROMS = list(range(1, 23))
+SCRATCH = config['SCRATCH']
+ANC_GENOME = config['ANC_GENOME']
+MASK = config['MASK']
+GENETIC_MAP = config['GENETIC_MAP']
+VCF = config['VCF']
+POPINFO = config['POPINFO']
+RESULTS = config['RESULTS']
+
+
+def all_out_put_files():
+    """
+    list all ouput files
+    """
+    out_files = []
+    for chrn in CHROMS:
+        files = [
+            f'{RESULTS}/chr{chrn}.meta.csv',
+            f'{RESULTS}/chr{chrn}.vcf.gz',
+            f'{RESULTS}/chr{chrn}.hapmap',
+            f'{RESULTS}/chr{chrn}.mask.bed'
+        ]
+        out_files.extend(files)
+    return out_files
+
+
+rule all:
+    input:
+        all_out_put_files()
+
+
+rule genetic_map:
+    """
+    I use this genetic map: https://github.com/odelaneau/shapeit4/blob/master/maps/genetic_maps.b38.tar.gz
+    """
+    input:
+        gm = GENETIC_MAP
+    output:
+        f'{RESULTS}/chr{{chrn}}.hapmap'
+    shell:
+        """
+        python scripts/relate_recombination_map.py {input} chr{wildcards.chrn} {output}
+        """
+        
+
+rule get_samples:
+    """
+    Get a list of samples
+    """
+    input:
+       POPINFO, 
+    output:
+        f'{SCRATCH}/samples.txt'
+    shell:
+        '''
+        tail -n +2 {input} | cut -d',' -f1 >{output}
+        '''
+
+
+
+rule analysis_vcf:
+    """
+    Gets the samples for analysis
+    """
+    input:
+        vcf = VCF,
+        samples = f'{SCRATCH}/samples.txt'
+    output:
+        f'{SCRATCH}/vcfs/chr{{chrn}}.vcf.gz',
+        f'{SCRATCH}/vcfs/chr{{chrn}}.vcf.gz.tbi',
+    shell:
+        """
+        bcftools view -S {input.samples} {input.vcf} |\
+            bcftools view -c1 -Oz -o {output[0]}
+
+        bcftools index {output[0]} --tbi
+        """
+
+## Ancestral allele polarization
+
+rule high_conf_ancestral:
+    input:
+        a_genome = ANC_GENOME,
+        vcf = f'{SCRATCH}/vcfs/chr{{chrn}}.vcf.gz'
+    output:
+        vcf = f'{SCRATCH}/vcfs/topolarize-chr{{chrn}}.vcf.gz'
+    log:
+        "logs/hig_conf_ancestral-chr{chrn}.log"
+    shell:
+        """
+        python scripts/highconf_sites_ancestral.py {input.vcf} {input.a_genome} chr{wildcards.chrn} {output} > {log} 2>&1
+        """
+
+
+rule rename_chr_in_anctralgnome:
+    """
+    The vcf and ancestral genome should match the chromosome name to run bcftools norm
+    """
+    input:
+        ANC_GENOME
+    output:
+        f'{SCRATCH}/ancestral_genome_chr{{chrn}}.fa'
+    params:
+        chr_name = 'chr{chrn}'
+    shell:
+        """
+        echo '>{params.chr_name}' >{output}
+        cat {input} | sed '1d' >>{output}
+        """
+
+
+rule polarize:
+    input:
+        a_genome = f'{SCRATCH}/ancestral_genome_chr{{chrn}}.fa',
+        vcf = f'{SCRATCH}/vcfs/topolarize-chr{{chrn}}.vcf.gz',
+        hapmap = f'{RESULTS}/chr{{chrn}}.hapmap'
+    output:
+        f'{RESULTS}/chr{{chrn}}.vcf.gz'
+    params:
+        temp_vcf = 'chr{chrn}_temp.vcf.gz',
+        temp_index = 'chr{chrn}_temp.vcf.gz.tbi',
+        chromosome = 'chr{chrn}'
+    shell:
+        """
+        # the vcf variant positon should not exceed the rate map
+        # get the hapmap max value in the hapmap
+        max_value=$(awk 'NR>1 {{print $2}}' {input.hapmap} | sort -n | tail -n 1)
+
+        bcftools norm --check-ref ws -f {input.a_genome} {input.vcf} -Oz -o {params.temp_vcf}
+        bcftools index {params.temp_vcf} --tbi
+        bcftools view -r {params.chromosome}:0-$max_value {params.temp_vcf} -Oz -o {output}
+        rm {params.temp_vcf} {params.temp_index}
+        """
+
+
+rule grch38_genome:
+    """
+    For the SINGER pipeline, we need the inaccessible regions. To obtain these,
+    we take the complement from the mask, for which we require the genome.
+    """
+    output:
+        f'{SCRATCH}/mask/human.hg38.genome'
+    params:
+        outdir = f'{SCRATCH}/mask/'
+    shell:
+        """
+        wget https://raw.githubusercontent.com/arq5x/bedtools2/master/genomes/human.hg38.genome
+        mv human.hg38.genome {params.outdir}
+        """
+
+
+rule get_mask:
+    """
+    get the unnacessible regions for each chromosome
+    """
+    input:
+        mask = MASK,
+        genome = f'{SCRATCH}/mask/human.hg38.genome',
+        hapmap = f'{RESULTS}/chr{{chrn}}.hapmap'
+    output:
+        f'{SCRATCH}/mask/chr{{chrn}}.mask.bed'
+    params:
+        chromosome = 'chr{chrn}'
+    shell:
+        '''
+        # the mask length should not exceed the rate map
+        # get the mask value in the hapmap
+        max_value=$(awk 'NR>1 {{print $2}}' {input.hapmap} | sort -n | tail -n 1)
+
+        awk '$1 == "{params.chromosome}"' {input.mask} |\
+            sortBed |\
+            bedtools complement -i - -g {input.genome} |\
+            awk '$1 == "{params.chromosome}"' |\
+            awk -v max="$max_value" '$3 < max' >{output}
+        '''
+
+
+rule low_density_mask:
+    """
+    Get the low density mask.
+    SINGER has problem runnning in windows of the genome with low variant density
+    """
+    input:
+        vcf = f'{RESULTS}/chr{{chrn}}.vcf.gz'
+    output:
+        f'{SCRATCH}/mask/chr{{chrn}}.low_density.bed'
+    shell:
+        """
+        python scripts/low_density_mask.py {input.vcf} {output}
+        """
+
+
+rule full_mask:
+    """
+    mask + low density mask
+    """
+    input:
+        mask = f'{SCRATCH}/mask/chr{{chrn}}.mask.bed',
+        low_density = f'{SCRATCH}/mask/chr{{chrn}}.low_density.bed',
+        hapmap = f'{RESULTS}/chr{{chrn}}.hapmap'
+    output:
+        f'{RESULTS}/chr{{chrn}}.mask.bed'
+    shell:
+        """
+        # the mask length should not exceed the rate map
+        # get the mask value in the hapmap
+        max_value=$(awk 'NR>1 {{print $2}}' {input.hapmap} | sort -n | tail -n 1)
+
+
+        cat {input.mask} {input.low_density} |\
+            sortBed |\
+            mergeBed -i - |\
+            awk -v max="$max_value" '$3 < max' >{output}
+        """
+
+
+rule metadata:
+    """
+    Here we just make a copy as we need one per chormosome for singer
+    """
+    input:
+        POPINFO
+    output:
+        f'{RESULTS}/chr{{chrn}}.meta.csv'
+    shell:
+        """
+        cp {input} {output}
+        """
+
