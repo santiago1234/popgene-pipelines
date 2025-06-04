@@ -1,5 +1,3 @@
-N_runs = list(range(1, 21))
-
 rule run_inference:
     input:
         ld_stats=f"{RESULTSDIR}/ld-stats/bootstrapped_ld_stats.pkl",

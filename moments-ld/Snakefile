@@ -8,6 +8,8 @@ VCF = config['vcf']
 POPFILE = config['popfile']
 RECMAP = config['recmap']
 CHROMS = list(range(1, 23))
+N_runs = config['nruns']
+N_runs = list(range(1, N_runs + 1))
 
 # Initial full range of chunks
 CHUNKS = list(range(1, 970))

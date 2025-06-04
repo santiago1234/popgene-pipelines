@@ -75,7 +75,7 @@ def main():
         verbose=args.verbose,
         perturb=0.3,
         log=True,
-        maxiter=10000,
+        maxiter=30000,
         overwrite=True
     )
 
