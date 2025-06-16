@@ -21,7 +21,8 @@ def all_out_put_files():
             f'{RESULTS}/chr{chrn}.meta.csv',
             f'{RESULTS}/chr{chrn}.vcf.gz',
             f'{RESULTS}/chr{chrn}.hapmap',
-            f'{RESULTS}/chr{chrn}.mask.bed'
+            f'{RESULTS}/chr{chrn}.mask.bed',
+            f'{RESULTS}/chr{chrn}.filter.txt'
         ]
         out_files.extend(files)
     return out_files
@@ -230,3 +231,22 @@ rule metadata:
         cp {input} {output}
         """
 
+rule get_filtered_sites:
+    """
+    Extracts filtered-out variant sites by comparing the positions present in the
+    VCF before and after processing. The output is a list of sites (POS)
+    that were present in the prefilter VCF but are missing from the postfilter VCF.
+    """
+    input:
+        prefilter = f"{SCRATCH}/vcfs/chr{{chrn}}.vcf.gz",
+        posfilter = f"{RESULTS}/chr{{chrn}}.vcf.gz"
+    output:
+        filtered_sites = f"{RESULTS}/chr{{chrn}}.filter.txt",
+        pre_sites = f"{SCRATCH}/vcfs/chr{{chrn}}.prefiltered_sites.txt",
+        post_sites = f"{SCRATCH}/vcfs/chr{{chrn}}.posfiltered_sites.txt"
+    shell:
+        """
+        bcftools query -f '%CHROM\\t%POS\\n' {input.prefilter} > {output.pre_sites}
+        bcftools query -f '%CHROM\\t%POS\\n' {input.posfilter} > {output.post_sites}
+        grep -Fvx -f {output.post_sites} {output.pre_sites} | cut -f2 > {output.filtered_sites}
+        """
