@@ -1,0 +1,6 @@
+# single VCF containing all the chromsomes
+# should be uncompressed
+vcf: '/data/data_vault/rrodriguez/data/wholeGenomesMozambiqueAngola/wholeGenomesBantu.n347.all.phased.snps_indels.dbSNP.v37.2019-autosomes.vcf'
+refgenome: '/data/data_vault/smedina/data/common-resources/genomes/GRCh38.primary_assembly.genome.fa'
+chainfile: '/data/data_vault/smedina/data/common-resources/genomes/hg19ToHg38.over.chain.gz'
+resdir: '/data/tmp/smedina/250624-LiftOver'

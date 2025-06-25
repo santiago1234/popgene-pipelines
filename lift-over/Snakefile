@@ -1,0 +1,27 @@
+configfile: 'config.yaml'
+
+VCF = config["vcf"]
+CHAINFILE = config["chainfile"]
+REFGENOME = config["refgenome"]
+RESDIR = config["resdir"]
+
+
+rule all:
+    input:
+        f"{RESDIR}/lifted.vcf",
+        
+rule lift_over:
+    input:
+        vcf = VCF,
+        chain_file = CHAINFILE,
+        genome = REFGENOME
+    output:
+        f"{RESDIR}/lifted.vcf",
+        f"{RESDIR}/lifted.vcf.unmap"
+    log: "lift.log"
+    params:
+    shell:
+        """
+        CrossMap vcf {input.chain_file} {input.vcf} \
+            {input.genome} {output[0]} 2>{log}
+        """
