@@ -5,7 +5,7 @@ resdir: '/data/tmp/smedina/250625-ibd/results'
 HAP_IBD: 'bin/hap-ibd.jar' # the hap ibd program
 mask: '/data/data_vault/smedina/data/common-resources/1000_genomes_mask/20160622.allChr.mask.bed'
 usemask: True
-maf: 0.1 # This value is suggested by Brian Browning
+maf: 0.2 # This value is suggested by Brian Browning
 geneticmap: '/data/data_vault/smedina/data/common-resources/genetic_maps/beagle/plink.chr{chrn}.GRCh38.withchrprefix.map'
 chrom: # Chromosomes to include in the analysis # Chromosomes to include in the analysis
   - 1
