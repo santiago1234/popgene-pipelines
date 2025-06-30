@@ -1,7 +1,7 @@
 vcf: '/data/data_vault/smedina/data/genome-asia/2412-GenomeAsiaFreeze3/analysis-freeze-vcfs/mxb_chr{chrn}.vcf.gz'
-samples: '/home/smedina/treesdemography/experiments/25-03-14-IBD-segments/data/samples.txt' # samples to include in the analysis
-scratch: '/home/smedina/scratch/250314-ibd'  # scratch dir for temporal files
-resdir: '/data/data_vault/smedina/results/MxGentreesDemography/250314-IBDsegments'
+samples: '/mnt/home_users/smedina/treesdemography/inference-moments-ld/data/250408-samples/samples.txt' # samples to include in the analysis
+scratch: '/data/tmp/smedina/250625-ibd'  # scratch dir for temporal files
+resdir: '/data/tmp/smedina/250625-ibd/results'
 HAP_IBD: 'bin/hap-ibd.jar' # the hap ibd program
 mask: '/data/data_vault/smedina/data/common-resources/1000_genomes_mask/20160622.allChr.mask.bed'
 usemask: True

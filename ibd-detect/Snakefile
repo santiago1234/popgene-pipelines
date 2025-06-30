@@ -13,6 +13,7 @@ HAP_IBD = config['HAP_IBD']
 
 rule all:
     input:
+        expand(f"{SCRATCH}" + "/vcfs/preprocc_chr{chrn}.vcf.gz", chrn=CHROMS),
         expand('logs/hdp-ibd-chr{chrn}.log', chrn=CHROMS)
 
 
