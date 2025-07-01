@@ -1,4 +1,5 @@
+__use_yte__: true
 executor: slurm
 default-resources:
   - mem_mb=4000               # Memoria por defecto
-  - runtime=01:00:00          # Tiempo máximo
+  - runtime=480          # Tiempo máximo

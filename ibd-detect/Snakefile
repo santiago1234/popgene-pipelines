@@ -28,15 +28,20 @@ rule preprocc_vcf:
     params:
         MAF = MAF,
         mask_option=f"-R {MASK}" if USEMASK else ""  # Directly create the string based on USEMASK
+    resources:
+        mem_mb = 8000,     # puedes ajustar según el tamaño del VCF
+        runtime = 120      # en minutos (2 horas)	
+    log:
+        f"logs/preprocc_chr{{chrn}}.log"
     shell:
         """
         bcftools view {params.mask_option} \
             --force-samples -S {input.samples} \
             {input.vcf} |\
             bcftools +fill-tags -- -t MAF |\
-            bcftools view -i 'INFO/MAF >= {params.MAF}' -Oz -o {output[0]}
+            bcftools view -i 'INFO/MAF >= {params.MAF}' -Oz -o {output[0]} 2>> {log}
 
-        bcftools index {output[0]} --tbi
+        bcftools index {output[0]} --tbi 2>> {log}
         """
 
 
