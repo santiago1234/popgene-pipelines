@@ -3,3 +3,6 @@ executor: slurm
 default-resources:
   - mem_mb=4000               # Memoria por defecto
   - runtime=480          # Tiempo máximo
+# Custom job name template using Snakemake wildcards
+# {jobid}, {rule}, {workflow} are valid placeholders
+jobname: "smk-{rule}-{jobid}"

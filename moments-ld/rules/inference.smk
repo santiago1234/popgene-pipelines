@@ -6,6 +6,8 @@ rule run_inference:
     output:
         model=f"{SCRATCH}/inference/{{model}}_run{{runid}}.yaml",
         csv=f"{SCRATCH}/inference/{{model}}_run{{runid}}.csv"
+    resources:
+        runtime=69120
     log:
         f"{SCRATCH}/inference/{{model}}_run{{runid}}.log"
     shell:

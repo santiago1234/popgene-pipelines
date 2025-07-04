@@ -1,0 +1,5 @@
+# slurm_profile/slurm-executor.yaml
+slurm-logdir: "logs/slurm"              # Carpeta donde guardar los logs
+slurm-job-name: "snk-{rule}-{jobid}"
+slurm-keep-successful-logs: false       # ❌ borrar logs de jobs exitosos
+slurm-delete-logfiles-older-than: 10    # borrar logs viejos después de 10 días

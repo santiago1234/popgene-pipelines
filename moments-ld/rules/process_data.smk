@@ -17,12 +17,14 @@ rule preprocess_vcf:
     output:
         temp(f"{SCRATCH}/vcfs/preprocc_chr{{chrn}}.vcf.gz"),
         temp(f"{SCRATCH}/vcfs/preprocc_chr{{chrn}}.vcf.gz.tbi")
+    log:
+        "logs/preprocess_chr{chrn}.log"
     shell:
         """
         bcftools view -R {input.mask} -S {input.samples} \
-            -c1 -m2 -M2 -v snps {input.vcf} -Oz -o {output[0]}
+            -c1 -m2 -M2 -v snps {input.vcf} -Oz -o {output[0]} &>>{log}
 
-        bcftools index {output[0]} --tbi
+        bcftools index {output[0]} --tbi &>>{log}
         """
 
 
