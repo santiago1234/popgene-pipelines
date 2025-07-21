@@ -1,0 +1,52 @@
+configfile: "config.yaml"
+
+LD_STATS = config['ld_stats']
+SCRATCH = config['SCRATCH']
+N_RUNS = config['N_RUNS']
+
+rule all:
+    input:
+        f"{config['SCRATCH']}/fine_tune/MigW_top1.yaml"
+
+        
+rule explore_parameters:
+    input:
+        ld_stats = LD_STATS,
+        graph = lambda wildcards: config["models"][wildcards.model]["graph"],
+        parameters = lambda wildcards: config["models"][wildcards.model]["params"]
+    output:
+        model = f"{SCRATCH}/explore/{{model}}_run{{runid}}.yaml",
+        csv = f"{SCRATCH}/explore/{{model}}_run{{runid}}.csv"
+    resources:
+        runtime = 69120
+    log:
+        f"{SCRATCH}/explore/{{model}}_run{{runid}}.log"
+    shell:
+        """
+        python ../scripts/inference.py \
+            --demes-graph {input.graph} \
+            --params {input.parameters} \
+            --ld-stats {input.ld_stats} \
+            --output-model {output.model} \
+            --output-csv {output.csv} \
+            --method fmin \
+            --perturb 0.7 > {log} 2>&1
+        """
+
+
+rule select_best_inferences:
+    input:
+        csvs = expand(f"{config['SCRATCH']}/explore/{{{{model}}}}_run{{runid}}.csv", runid=range(config["N_RUNS"])),
+        yamls = expand(f"{config['SCRATCH']}/explore/{{{{model}}}}_run{{runid}}.yaml", runid=range(config["N_RUNS"]))
+    output:
+        top_models = expand(f"{config['SCRATCH']}/fine_tune/{{{{model}}}}_top{{rank}}.yaml", rank=range(1, config["TOP_K"] + 1))
+    params:
+        top_k = config["TOP_K"]
+    shell:
+        """
+        python scripts/get_top_k_models.py {input.csvs} {params.top_k} > top_files.txt
+        paste top_files.txt <(seq 1 {params.top_k}) | while read file rank; do
+            cp $(echo $file | sed 's/\\.csv$/.yaml/') {config[SCRATCH]}/fine_tune/{wildcards.model}_top${{rank}}.yaml
+        done
+        """
+

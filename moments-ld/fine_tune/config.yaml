@@ -1,0 +1,8 @@
+SCRATCH: '/data/tmp/smedina/250721-Optimize'
+ld_stats: 'example/bootstrapped_ld_stats.pkl'
+N_RUNS: 3 # runs to explore the parameter space
+TOP_K: 2 # select TOP_K for fine tunning
+models:
+  MigW:
+    graph: 'example/model_Pacific-MigW.yaml'
+    params: 'example/params_Pacific-MigW.yaml'
