@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
 
+#!/usr/bin/env python3
+
 import pickle
 import demes
 import numpy as np
@@ -44,12 +46,23 @@ def main():
         default=100,
         help="Verbosity level for optimization output (default: 100)."
     )
+    parser.add_argument(
+        "--method",
+        choices=["fmin", "powell", "lbfgsb"],
+        default="fmin",
+        help="Optimization method to use (default: 'fmin')."
+    )
+    parser.add_argument(
+        "--perturb",
+        type=float,
+        default=0.0,
+        help="Amount to perturb the initial parameters (default: 0.0)."
+    )
 
     args = parser.parse_args()
 
     # === Fixed recombination bins ===
     r_bins = np.logspace(-6, -3, 15)
-    #r_bins = np.concatenate(([0], r_bins))
 
     # === Load LD statistics ===
     with open(args.ld_stats, 'rb') as f:
@@ -73,10 +86,11 @@ def main():
         normalization=ld_data["pops"][0],
         output=args.output_model,
         verbose=args.verbose,
-        perturb=0.3,
+        perturb=args.perturb,
         log=True,
         maxiter=40000,
-        overwrite=True
+        overwrite=True,
+        method=args.method
     )
 
     # === Save results ===
