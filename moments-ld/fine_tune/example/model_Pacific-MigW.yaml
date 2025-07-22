@@ -89,8 +89,6 @@ demes:
   proportions: [0.5, 0.5]
   epochs:
     - start_size: 2000
-      end_time: 2000
-    - start_size: 10000
       end_time: 0
 
 - name: Trujillo
@@ -98,8 +96,8 @@ demes:
   start_time: 9127.028804054538
   ancestors: [Mixe]
   epochs:
-  - {end_time: 5000, start_size: 12602.460611730346}
-  - {end_time: 0, start_size: 12602.460621199307}
+  - {end_time: 5000, start_size: 10000}
+  - {end_time: 0, start_size: 12000}
 
 migrations:
 - demes: [CHB, European]
@@ -117,13 +115,6 @@ migrations:
   rate: 0.00043961703776877444
 - {source: Mixe, dest: Trujillo, end_time: 7000, rate: 0.000780174034839446}
 - {source: Trujillo, dest: Mixe, end_time: 7000, rate: 0.000466398484923906}
-
-
-# Within Mexico Nahua migrations
-- source: Mixe
-  dest: NahuaWest
-  rate: 1e-4
-
 
 - source: Trujillo
   dest: NahuaWest
