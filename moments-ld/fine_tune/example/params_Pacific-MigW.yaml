@@ -22,7 +22,7 @@ parameters:
 
   # Population size for Tarahumara epoch
   - name: Ne_NW_preclassic
-    description: Ne for the Nahua
+    description: Pre classic Ne for NahuaWest
     lower_bound: 100
     upper_bound: 30000
     values:
@@ -30,6 +30,16 @@ parameters:
           NahuaWest:
             epochs:
               0: start_size
+
+  - name: Ne_NW_classic
+    description: Pre classic Ne for NahuaWest
+    lower_bound: 100
+    upper_bound: 30000
+    values:
+      - demes:
+          NahuaWest:
+            epochs:
+              1: start_size
 
 
   - name: Ne_Trujillo_holocene
@@ -42,13 +52,32 @@ parameters:
             epochs:
               0: start_size
 
+  - name: Ne_Trujillo_modern
+    description: Modern Ne for Trujillo
+    lower_bound: 100
+    upper_bound: 30000
+    values:
+      - demes:
+          Trujillo:
+            epochs:
+              1: start_size
+
+# migration parameters
+
+  - name: maCentral_NW
+    description: migration rate from central mexico to the west
+    upper_bound: 0.01
+    values:
+    - migrations:
+        8: rate
+
 
   - name: maSAp_WM_late
     description: Migration from the south american pacific to west mexico
     upper_bound: 0.01
     values:
     - migrations:
-        8: rate
+        9: rate
 
   - name: Mesoamerican_pulse_prop
     description: Maya pulse in Northen South America
@@ -58,4 +87,10 @@ parameters:
     - pulses:
         1:
           proportions: 0
+
+constraints:
+- params: [Ne_NW_classic, Ne_NW_preclassic]
+  constraint: greater_than
+- params: [Ne_Trujillo_modern, Ne_Trujillo_holocene]
+  constraint: greater_than
 
