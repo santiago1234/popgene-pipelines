@@ -1,12 +1,19 @@
 configfile: "config.yaml"
 
+RESOURCES_PER_JOB = config["resources-per-job"]
 LD_STATS = config['ld_stats']
 SCRATCH = config['SCRATCH']
 N_RUNS = config['N_RUNS']
+REPLICATES = 1
 
 rule all:
     input:
-        f"{config['SCRATCH']}/fine_tune/MigW_top1.yaml"
+        expand(
+            f"{SCRATCH}/fine_tune/MigW_top{{rank}}_rep{{rep}}.yaml",
+            rank=range(1, config["TOP_K"] + 1),
+            rep=range(REPLICATES)
+        )
+
 
         
 rule explore_parameters:
@@ -18,6 +25,7 @@ rule explore_parameters:
         model = f"{SCRATCH}/explore/{{model}}_run{{runid}}.yaml",
         csv = f"{SCRATCH}/explore/{{model}}_run{{runid}}.csv"
     resources:
+        **RESOURCES_PER_JOB,
         runtime = 69120
     log:
         f"{SCRATCH}/explore/{{model}}_run{{runid}}.log"
@@ -48,5 +56,31 @@ rule select_best_inferences:
         paste top_files.txt <(seq 1 {params.top_k}) | while read file rank; do
             cp $(echo $file | sed 's/\\.csv$/.yaml/') {config[SCRATCH]}/fine_tune/{wildcards.model}_top${{rank}}.yaml
         done
+        """
+
+
+rule fine_tune_replicates:
+    input:
+        graph = f"{config['SCRATCH']}/fine_tune/{{model}}_top{{rank}}.yaml",
+        ld_stats = LD_STATS,
+        parameters = lambda wildcards: config["models"][wildcards.model]["params"]
+    output:
+        model = f"{SCRATCH}/fine_tune/{{model}}_top{{rank}}_rep{{rep}}.yaml",
+        csv = f"{SCRATCH}/fine_tune/{{model}}_top{{rank}}_rep{{rep}}.csv"
+    resources:
+        **RESOURCES_PER_JOB,
+        runtime = 69120
+    log:
+        f"{SCRATCH}/fine_tune/{{model}}_top{{rank}}_rep{{rep}}.log"
+    shell:
+        """
+        python ../scripts/inference.py \
+            --demes-graph {input.graph} \
+            --params {input.parameters} \
+            --ld-stats {input.ld_stats} \
+            --output-model {output.model} \
+            --output-csv {output.csv} \
+            --method lbfgsb \
+            --perturb 0.0 > {log} 2>&1
         """
 

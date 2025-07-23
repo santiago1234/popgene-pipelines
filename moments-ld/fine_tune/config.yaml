@@ -1,8 +1,27 @@
+resources-per-job:
+  slurm_partition: "light"
+  #runtime: 480                     # Runtime in minutes (8 hours)
+  #mem_mb: 1000                     # Total memory in MB (1 GB)
+  #threads: 4                      # Number of threads to allocate per job
+
+
 SCRATCH: '/data/tmp/smedina/250721-Optimize'
 ld_stats: 'example/bootstrapped_ld_stats.pkl'
-N_RUNS: 3 # runs to explore the parameter space
-TOP_K: 2 # select TOP_K for fine tunning
+N_RUNS: 10 # runs to explore the parameter space
+TOP_K: 3 # select TOP_K for fine tunning
 models:
   MigW:
     graph: 'example/model_Pacific-MigW.yaml'
     params: 'example/params_Pacific-MigW.yaml'
+  #mE:
+  #  graph: 'example/model_Pacific-mE.yaml'
+  #  params: 'example/params_Pacific-mE.yaml'
+  #maE:
+  #  graph: 'example/model_Pacific-maE.yaml'
+  #  params: 'example/params_Pacific-maE.yaml'
+  #mL:
+  #  graph: 'example/model_Pacific-mL.yaml'
+  #  params: 'example/params_Pacific-mL.yaml'
+  #maL:
+  #  graph: 'example/model_Pacific-maL.yaml'
+  #  params: 'example/params_Pacific-maL.yaml'
