@@ -43,6 +43,22 @@ rule explore_parameters:
         """
 
 
+#rule select_best_inferences:
+#    input:
+#        csvs = expand(f"{config['SCRATCH']}/explore/{{{{model}}}}_run{{runid}}.csv", runid=range(config["N_RUNS"])),
+#        yamls = expand(f"{config['SCRATCH']}/explore/{{{{model}}}}_run{{runid}}.yaml", runid=range(config["N_RUNS"]))
+#    output:
+#        top_models = expand(f"{config['SCRATCH']}/fine_tune/{{{{model}}}}_top{{rank}}.yaml", rank=range(1, config["TOP_K"] + 1))
+#    params:
+#        top_k = config["TOP_K"]
+#    shell:
+#        """
+#        python scripts/get_top_k_models.py {input.csvs} {params.top_k} > top_files.txt
+#        paste top_files.txt <(seq 1 {params.top_k}) | while read file rank; do
+#            cp $(echo $file | sed 's/\\.csv$/.yaml/') {config[SCRATCH]}/fine_tune/{wildcards.model}_top${{rank}}.yaml
+#        done
+#        """
+
 rule select_best_inferences:
     input:
         csvs = expand(f"{config['SCRATCH']}/explore/{{{{model}}}}_run{{runid}}.csv", runid=range(config["N_RUNS"])),
@@ -55,9 +71,11 @@ rule select_best_inferences:
         """
         python scripts/get_top_k_models.py {input.csvs} {params.top_k} > top_files.txt
         paste top_files.txt <(seq 1 {params.top_k}) | while read file rank; do
-            cp $(echo $file | sed 's/\\.csv$/.yaml/') {config[SCRATCH]}/fine_tune/{wildcards.model}_top${{rank}}.yaml
+            yaml_file=$(echo "$file" | sed 's/\\.csv$/.yaml/')
+            cp "$yaml_file" {config[SCRATCH]}/fine_tune/{wildcards.model}_top${{rank}}.yaml
         done
         """
+
 
 
 rule fine_tune_replicates:
