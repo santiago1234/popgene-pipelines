@@ -6,6 +6,7 @@ resources-per-job:
 
 
 SCRATCH: '/data/tmp/smedina/250721-Optimize'
+RESDIR: 'example/fine_tune'
 ld_stats: 'example/bootstrapped_ld_stats.pkl'
 N_RUNS: 10 # runs to explore the parameter space
 TOP_K: 3 # select TOP_K for fine tunning

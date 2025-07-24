@@ -1,17 +1,18 @@
-configfile: "config.yaml"
 
 RESOURCES_PER_JOB = config["resources-per-job"]
 LD_STATS = config['ld_stats']
 SCRATCH = config['SCRATCH']
+RESDIR = config['RESDIR']
 N_RUNS = config['N_RUNS']
-REPLICATES = 1
+
+print(config["models"].keys())
 
 rule all:
     input:
         expand(
-            f"{SCRATCH}/fine_tune/MigW_top{{rank}}_rep{{rep}}.yaml",
-            rank=range(1, config["TOP_K"] + 1),
-            rep=range(REPLICATES)
+            f"{RESDIR}/{{model}}_top{{rank}}.yaml",
+            model=config["models"].keys(),
+            rank=range(1, config["TOP_K"] + 1)
         )
 
 
@@ -65,13 +66,13 @@ rule fine_tune_replicates:
         ld_stats = LD_STATS,
         parameters = lambda wildcards: config["models"][wildcards.model]["params"]
     output:
-        model = f"{SCRATCH}/fine_tune/{{model}}_top{{rank}}_rep{{rep}}.yaml",
-        csv = f"{SCRATCH}/fine_tune/{{model}}_top{{rank}}_rep{{rep}}.csv"
+        model = f"{RESDIR}/{{model}}_top{{rank}}.yaml",
+        csv = f"{RESDIR}/{{model}}_top{{rank}}.csv"
     resources:
         **RESOURCES_PER_JOB,
         runtime = 69120
     log:
-        f"{SCRATCH}/fine_tune/{{model}}_top{{rank}}_rep{{rep}}.log"
+        f"{RESDIR}/fine_tune/{{model}}_top{{rank}}.log"
     shell:
         """
         python ../scripts/inference.py \
