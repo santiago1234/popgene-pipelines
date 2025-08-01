@@ -1,5 +1,6 @@
 # Demograhic inference using LD-statistics
 
+Santiago G. Medina-Muñoz **santiago.medina@cinvestav.mx**
 **Setting up the environment**
 
 ```bash
