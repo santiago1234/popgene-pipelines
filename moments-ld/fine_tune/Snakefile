@@ -1,6 +1,7 @@
 
 RESOURCES_PER_JOB = config["resources-per-job"]
 LD_STATS = config['ld_stats']
+LD_STATS_REGIONS = config['ld_stats_regions']
 SCRATCH = config['SCRATCH']
 RESDIR = config['RESDIR']
 N_RUNS = config['N_RUNS']
@@ -8,9 +9,11 @@ N_RUNS = config['N_RUNS']
 print(config["models"].keys())
 
 rule all:
+    resources:
+        **RESOURCES_PER_JOB,
     input:
         expand(
-            f"{RESDIR}/{{model}}_top{{rank}}.yaml",
+        	f"{RESDIR}/{{model}}_top{{rank}}_ci.csv",
             model=config["models"].keys(),
             rank=range(1, config["TOP_K"] + 1)
         )
@@ -65,12 +68,16 @@ rule select_best_inferences:
         yamls = expand(f"{config['SCRATCH']}/explore/{{{{model}}}}_run{{runid}}.yaml", runid=range(config["N_RUNS"]))
     output:
         top_models = expand(f"{config['SCRATCH']}/fine_tune/{{{{model}}}}_top{{rank}}.yaml", rank=range(1, config["TOP_K"] + 1))
+    resources:
+        **RESOURCES_PER_JOB,
     params:
-        top_k = config["TOP_K"]
+        top_k = config["TOP_K"],
+        top_files = 'tmp/{model}.txt'
     shell:
         """
-        python scripts/get_top_k_models.py {input.csvs} {params.top_k} > top_files.txt
-        paste top_files.txt <(seq 1 {params.top_k}) | while read file rank; do
+        mkdir -p tmp
+        python scripts/get_top_k_models.py {input.csvs} {params.top_k} > {params.top_files}
+        paste {params.top_files} <(seq 1 {params.top_k}) | while read file rank; do
             yaml_file=$(echo "$file" | sed 's/\\.csv$/.yaml/')
             cp "$yaml_file" {config[SCRATCH]}/fine_tune/{wildcards.model}_top${{rank}}.yaml
         done
@@ -103,3 +110,28 @@ rule fine_tune_replicates:
             --perturb 0.0 > {log} 2>&1
         """
 
+
+rule compute_confidence_intervals:
+    input:
+        model = f"{RESDIR}/{{model}}_top{{rank}}.yaml",
+        csv = f"{RESDIR}/{{model}}_top{{rank}}.csv",
+        ld_stats = LD_STATS,
+        ld_stats_regions = LD_STATS_REGIONS,
+        parameters = lambda wildcards: config["models"][wildcards.model]["params"]
+    output:
+        csv_with_ci = f"{RESDIR}/{{model}}_top{{rank}}_ci.csv"
+    log:
+        f"{RESDIR}/ci/{{model}}_top{{rank}}_ci.log"
+    resources:
+        **RESOURCES_PER_JOB,
+        runtime = 69120
+    shell:
+        """
+        python scripts/confidence_intervals.py \
+            --demes-graph {input.model} \
+            --params {input.parameters} \
+            --ld-stats {input.ld_stats} \
+            --ld-stats-dir {input.ld_stats_regions} \
+            --inferred-csv {input.csv} \
+            --output-csv {output.csv_with_ci} > {log} 2>&1
+        """

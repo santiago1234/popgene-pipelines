@@ -71,6 +71,8 @@ rule compute_ld_in_first_chunk:
         rec_maps_dir = f'{SCRATCH}/recmaps'
     log:
         f"{SCRATCH}/logs/compute_ld_stats_chunk_1.log"
+    resources:
+        mem_mb=50000
     shell:
         """
         python scripts/compute_ld_statistics.py \
@@ -94,6 +96,8 @@ rule compute_ld_stats:
         rec_maps_dir = f'{SCRATCH}/recmaps'
     log:
         f"{SCRATCH}/logs/compute_ld_stats_chunk_{{chunk}}.log"
+    resources:
+        mem_mb=1000
     shell:
         """
         python scripts/compute_ld_statistics.py \

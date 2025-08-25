@@ -8,7 +8,8 @@ resources-per-job:
 SCRATCH: '/data/tmp/smedina/250721-Optimize'
 RESDIR: 'example/fine_tune'
 ld_stats: 'example/bootstrapped_ld_stats.pkl'
-N_RUNS: 10 # runs to explore the parameter space
+ld_stats_regions: '/data/tmp/smedina/250704-PacificContact-Tests/ld_stats' # path to dir with the region ld stats
+N_RUNS: 10 # runs to explore the parameter space # path to dir with the region ld stats
 TOP_K: 3 # select TOP_K for fine tunning
 models:
   MigW:
