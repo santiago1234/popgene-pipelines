@@ -8,6 +8,9 @@ N_RUNS = config['N_RUNS']
 
 print(config["models"].keys())
 
+wildcard_constraints:
+    rank = r"\d+"
+
 rule all:
     resources:
         **RESOURCES_PER_JOB,
@@ -67,7 +70,7 @@ rule select_best_inferences:
         csvs = expand(f"{config['SCRATCH']}/explore/{{{{model}}}}_run{{runid}}.csv", runid=range(config["N_RUNS"])),
         yamls = expand(f"{config['SCRATCH']}/explore/{{{{model}}}}_run{{runid}}.yaml", runid=range(config["N_RUNS"]))
     output:
-        top_models = expand(f"{config['SCRATCH']}/fine_tune/{{{{model}}}}_top{{rank}}.yaml", rank=range(1, config["TOP_K"] + 1))
+        top_models = expand(f"{config['SCRATCH']}/fine_tune/{{{{model}}}}_top{{rank}}.yaml", rank=range(0, config["TOP_K"] + 1))
     resources:
         **RESOURCES_PER_JOB,
     params:
