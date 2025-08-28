@@ -97,7 +97,7 @@ rule compute_ld_stats:
     log:
         f"{SCRATCH}/logs/compute_ld_stats_chunk_{{chunk}}.log"
     resources:
-        mem_mb=1000
+        mem_mb=10000
     shell:
         """
         python scripts/compute_ld_statistics.py \
