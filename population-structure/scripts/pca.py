@@ -38,7 +38,7 @@ gn = gf.to_n_alt()
 
 # Perform PCA without LD pruning
 
-n_components = 10
+n_components = 20
 coords, model = allel.randomized_pca(gn, n_components=n_components, scaler="patterson")
 
 # put the results in pandas data frame
