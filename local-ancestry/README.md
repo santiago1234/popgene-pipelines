@@ -14,6 +14,8 @@ Before running the pipeline, activate the `gnomix` Conda environment:
 conda activate gnomix
 ```
 
+[Check these notes](bin/README.md), as I have to change some parameters in the gnomix bin code,
+
 ### 2. **Configure Parameters**
 
 Edit the pipeline parameters in the configuration file:
