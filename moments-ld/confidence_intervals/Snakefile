@@ -1,0 +1,49 @@
+RESOURCES_PER_JOB = config["resources-per-job"]   # e.g., {"threads": 2, "mem_mb": 8000, "runtime": "24:00:00"}
+LD_STATS_REGIONS  = config["ld_stats_regions"]    # directory containing ld_stats_chunk_*.pkl
+RESDIR            = config["RESDIR"]              # base results dir, e.g., "results/boots"
+N_BOOTS           = int(config["N_BOOTS"])        # number of bootstrap runs
+DEMES_GRAPH       = config["model"]         # path to Demes YAML (starting model / previous fit)
+INFER_PARAMS      = config["options"]    # path to moments.Demes inference options YAML
+
+# Where to put each bootstrap’s outputs
+BOOTDIR = f"{RESDIR}/bootstrap"
+
+rule all:
+    input:
+        expand(f"{BOOTDIR}/fit_params_boot_{{i}}.csv", i=range(N_BOOTS))
+
+rule run_bootstrap_inference:
+    """
+    Generate a bootstrap resample and re-infer on bootstrap data (one resample per job).
+    Each job writes:
+      - model.yaml : optimized Demes graph
+      - fit_params.csv : parameter table + log_likelihood
+    """
+    input:
+        demes_graph = DEMES_GRAPH,
+        params_file = INFER_PARAMS
+    output:
+        model = temp(f"{BOOTDIR}/model_boot_{{i}}.yaml"),
+        csv = f"{BOOTDIR}/fit_params_boot_{{i}}.csv"
+    resources:
+        **RESOURCES_PER_JOB,
+        runtime = 69120
+    params:
+        input_dir = LD_STATS_REGIONS,
+        # tweak optimizer knobs here if needed:
+        method   = "lbfgsb",
+        maxiter  = 20000,
+        verbose  = 200
+    log: f"{BOOTDIR}/fit_params_boot_{{i}}.log"
+    shell:
+        """
+        python scripts/test.py \
+          --input-dir {params.input_dir} \
+          --demes-graph {input.demes_graph} \
+          --params {input.params_file} \
+          --output-model {output.model} \
+          --output-csv {output.csv} \
+          --method {params.method} \
+          --maxiter {params.maxiter} \
+          --verbose {params.verbose} > {log} 2>&1
+        """
