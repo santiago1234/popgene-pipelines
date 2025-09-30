@@ -9,8 +9,10 @@ INFER_PARAMS      = config["options"]    # path to moments.Demes inference optio
 BOOTDIR = f"{RESDIR}/bootstrap"
 
 rule all:
+    resources:
+        **RESOURCES_PER_JOB,
     input:
-        expand(f"{BOOTDIR}/fit_params_boot_{{i}}.csv", i=range(N_BOOTS))
+        f"{RESDIR}/bootstrap_summary.csv"
 
 rule run_bootstrap_inference:
     """
@@ -37,7 +39,7 @@ rule run_bootstrap_inference:
     log: f"{BOOTDIR}/fit_params_boot_{{i}}.log"
     shell:
         """
-        python scripts/test.py \
+        python scripts/bootstrap_inference.py \
           --input-dir {params.input_dir} \
           --demes-graph {input.demes_graph} \
           --params {input.params_file} \
@@ -46,4 +48,29 @@ rule run_bootstrap_inference:
           --method {params.method} \
           --maxiter {params.maxiter} \
           --verbose {params.verbose} > {log} 2>&1
+        """
+
+
+rule summarize_bootstrap:
+    """
+    Stack all fit_params_boot_*.csv and compute mean, median, std, and 95% CIs.
+    """
+    input:
+        csvs = expand(f"{BOOTDIR}/fit_params_boot_{{i}}.csv", i=range(N_BOOTS))
+    output:
+        summary = f"{RESDIR}/bootstrap_summary.csv",
+        long    = f"{BOOTDIR}/bootstrap_long.csv"
+    params:
+        alpha = 0.05,
+        exclude_loglik = True
+    log: f"{BOOTDIR}/bootstrap_summary.log"
+    resources:
+        **RESOURCES_PER_JOB,
+    shell:
+        """
+        python scripts/summarize_bootstrap_params.py \
+          --out-summary {output.summary} \
+          --out-long {output.long} \
+          --alpha {params.alpha} \
+          {input.csvs} > {log} 2>&1
         """

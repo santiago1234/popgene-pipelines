@@ -1,0 +1,11 @@
+resources-per-job:
+  slurm_partition: "heavy"
+  #runtime: 480                     # Runtime in minutes (8 hours)
+  #mem_mb: 1000                     # Total memory in MB (1 GB)
+  #threads: 4                      # Number of threads to allocate per job
+
+N_BOOTS: 10 # number of bootstrap replicates (ideally 100s)
+RESDIR: '/mnt/home_users/smedina/treesdemography/inference-moments-ld/models/250920-ThreeAcestriesFinal/results/confidence_intervals'
+ld_stats_regions: '/data/tmp/smedina/250529-ThreeAcestriesFinal/ld_stats'
+model: '/mnt/home_users/smedina/treesdemography/inference-moments-ld/models/250920-ThreeAcestriesFinal/results/optimization/noconstrain_top1.yaml'
+options: '/mnt/home_users/smedina/treesdemography/inference-moments-ld/models/250920-ThreeAcestriesFinal/demes/params_noconstrain.yaml'
