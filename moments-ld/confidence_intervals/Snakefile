@@ -15,30 +15,25 @@ rule all:
         f"{RESDIR}/bootstrap_summary.csv"
 
 rule run_bootstrap_inference:
-    """
-    Generate a bootstrap resample and re-infer on bootstrap data (one resample per job).
-    Each job writes:
-      - model.yaml : optimized Demes graph
-      - fit_params.csv : parameter table + log_likelihood
-    """
     input:
         demes_graph = DEMES_GRAPH,
         params_file = INFER_PARAMS
     output:
         model = temp(f"{BOOTDIR}/model_boot_{{i}}.yaml"),
-        csv = f"{BOOTDIR}/fit_params_boot_{{i}}.csv"
+        csv   = f"{BOOTDIR}/fit_params_boot_{{i}}.csv"
     resources:
         **RESOURCES_PER_JOB,
         runtime = 69120
     params:
         input_dir = LD_STATS_REGIONS,
-        # tweak optimizer knobs here if needed:
         method   = "lbfgsb",
         maxiter  = 20000,
         verbose  = 200
     log: f"{BOOTDIR}/fit_params_boot_{{i}}.log"
     shell:
-        """
+        r"""
+        set -euo pipefail
+        # Try the inference; on failure, write a placeholder CSV so the pipeline can continue.
         python scripts/bootstrap_inference.py \
           --input-dir {params.input_dir} \
           --demes-graph {input.demes_graph} \
@@ -47,9 +42,15 @@ rule run_bootstrap_inference:
           --output-csv {output.csv} \
           --method {params.method} \
           --maxiter {params.maxiter} \
-          --verbose {params.verbose} > {log} 2>&1
+          --verbose {params.verbose} > {log} 2>&1 \
+        || (
+          echo "[snakemake] bootstrap {wildcards.i} failed; writing placeholder CSV." >> {log}
+          # Minimal CSV flagging the failure; summarize will drop this row.
+          printf "parameter,value\n__ERROR__,1\n" > {output.csv}
+          # Satisfy the model output too (temp file).
+          touch {output.model}
+        )
         """
-
 
 rule summarize_bootstrap:
     """
