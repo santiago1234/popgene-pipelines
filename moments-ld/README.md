@@ -67,6 +67,12 @@ This stage computes two-locus LD statistics from VCF data.
    - Compute LD statistics independently for each genomic chunk.  
    - Results are later aggregated across chunks.
 
+```bash
+snakemake  \
+    --executor slurm  --default-resources slurm_partition=heavy \
+    --keep-going \
+    --configfile=/mnt/home_users/smedina/treesdemography/inference-moments-ld/models/251003-SouthAmericanBranch/guajira/config-data.yaml \
+    -j80 all
 ---
 
 ### 2. Model Optimization
