@@ -1,0 +1,7 @@
+# popfile is a txt file with cols: sample and pop
+popfile: 'example/popfile.txt'
+vcf: '/data/tmp/smedina/251021-MutationAges/vcfs/mxb_NAT-mask-chr{chrn}_LateHolocene.vcf.gz'
+scratch: '/data/tmp/smedina/251021-AGs'
+resultsdir: '/mnt/home_users/smedina/projects/popgene-pipelines/admixture_graphs/example/results' # where to put results data
+mask: '/data/data_vault/smedina/data/common-resources/1000_genomes_mask/20160622.allChr.mask.bed'
+ld: 0.3 # ld treshold

@@ -1,0 +1,103 @@
+"""
+Compute F2 statistics to infer admixture graphs
+"""
+
+POPFILE = config['popfile']
+VCF = config['vcf']
+SCRATCH = config['scratch']
+RESDIR = config['resultsdir']
+MASK = config['mask']
+LD = config['ld']
+CHROMS = range(1, 23)
+
+rule all:
+    input:
+        f"{RESDIR}/f2dir/f2s.tmp",  # placeholder variable
+
+rule samples:
+    input:
+        POPFILE,
+    output:
+        f'{SCRATCH}/samples.txt'
+    shell:
+        """
+        sed 1d {input} | cut -f1 -d' ' >{output}
+        """
+
+rule preprocc_vcf:
+    input:
+        vcf = VCF,
+        mask = MASK,
+        samples = f'{SCRATCH}/samples.txt'
+    output:
+        f"{SCRATCH}/vcfs/preprocc_chr{{chrn}}.vcf.gz",
+        f"{SCRATCH}/vcfs/preprocc_chr{{chrn}}.vcf.gz.tbi"
+    params:
+        LD = LD
+    shell:
+        """
+        bcftools view -R {input.mask} -c1 -S {input.samples} {input.vcf} |\
+            bcftools +prune -m {params.LD} -f MAX_R2 -Oz -o {output[0]}
+
+        bcftools index {output[0]} --tbi
+        """
+
+rule concat_vcf:
+    """
+    Concatenate all chromosomes
+    """
+    input:
+        expand(f"{SCRATCH}/" + "vcfs/preprocc_chr{chrn}.vcf.gz", chrn=CHROMS)
+    output:
+        f"{SCRATCH}/vcfs/preprocc.vcf.gz"
+    shell:
+        """
+        bcftools concat {input} -Oz -o {output}
+        """
+
+rule vcf_to_plink:
+    input:
+        vcf = f"{SCRATCH}/vcfs/preprocc.vcf.gz"
+    output:
+        multiext(
+            f"{SCRATCH}/plink/mx-data",
+            ".fam",
+            ".bed",
+            ".bim",
+            ".log",
+            ".nosex",
+        ),
+    params:
+        prefix=f"{SCRATCH}/plink/mx-data",
+    shell:
+        """
+        plink --vcf {input.vcf} \
+            --double-id --snps-only \
+            --keep-allele-order \
+            --vcf-half-call missing \
+            --maf 0.0000001 --make-bed \
+            --out {params.prefix}
+        """
+
+
+rule compute_f2s:
+    input:
+        multiext(
+            f"{SCRATCH}/plink/mx-data",
+            ".fam",
+            ".bed",
+            ".bim",
+            ".log",
+            ".nosex",
+        ),
+        popinfo = POPFILE,
+    output:
+        f"{RESDIR}/f2dir/f2s.tmp",  # placeholder variable
+    params:
+        outdir=f"{RESDIR}/f2dir",
+        prefix=f"{SCRATCH}/plink/mx-data",
+    threads: 10
+    log:
+        "logs/computef2.log",
+    script:
+        "scripts/get_f2.R"
