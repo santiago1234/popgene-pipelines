@@ -1,0 +1,38 @@
+pops        = config['pops']
+f2dir       = config['f2dir']
+outgroup    = config['outgroup']
+constraints = config['constrains']
+outdir      = config['outdir']
+
+NADMIX = range(1, 4)
+
+rule all:
+    input:
+        expand(f"{outdir}/admix{{n_admix}}/best_graph_seed01_edges.csv",
+               n_admix=NADMIX)
+
+
+rule find_graphs:
+    input:
+        f2dir = f2dir,
+        constraints_csv = constraints
+    output:
+        edges = f"{outdir}/admix{{n_admix}}/best_graph_seed01_edges.csv"
+    params:
+        pops = pops,
+        outgroup = outgroup,
+        out_dir = lambda wildcards: f"{outdir}/admix{wildcards.n_admix}"
+    threads: 5
+    shell:
+        """
+        mkdir -p "{params.out_dir}"
+
+        Rscript scripts/find_graphs.R \
+          --pops "{params.pops}" \
+          --f2_dir "{input.f2dir}" \
+          --outgroup "{params.outgroup}" \
+          --constraints_csv "{input.constraints_csv}" \
+          --out_dir "{params.out_dir}" \
+          --n_admix {wildcards.n_admix}
+        """
+

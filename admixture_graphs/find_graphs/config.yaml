@@ -1,0 +1,6 @@
+pops: "CHB,Tarahumara,Mixe,Tzotzil,Maya,Wayuu,Peruvian"
+f2dir: "/data/tmp/smedina/251022-AGs/f2_data-LateHolocene/f2dir"
+outgroup: "CHB"
+constrains: "/mnt/home_users/smedina/treesdemography/experiments/25-10-22-ARGsWithDatedMutations/mexico_sa/data/constraints.csv"
+outdir: "/mnt/home_users/smedina/treesdemography/experiments/25-10-22-ARGsWithDatedMutations/mexico_sa/Maya"
+
