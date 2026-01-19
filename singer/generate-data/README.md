@@ -22,7 +22,7 @@ See the example [popinfo file](data/chr22.meta.csv)
 
 - The script [scripts/highconf_sites_ancestral.py] will filter those sites in the VCF where the ancestral allele is known with high confidence.
 - Then I use `bcftools norm` to make the REF allele match the ancestral genome.
-
+- **Update**: This part is no longer needed, as the new SINGER pipeline handles this by passing the ancestral genome.
 
 ## Obtain mask and genetic map
 
@@ -40,6 +40,8 @@ snakemake -c10 all
 ## Runs
 
 ```bash
+# run on 26-01-19
+snakemake --configfile /home/smedina/treesdemography/data/generated/250526-SINGERRUN-MX/config-generatedate.yaml  -c50 all
 # run on larger sample size 430 on freeze 1
 snakemake --configfile configs/241203-config.yaml -c10 all
 ```

@@ -1,7 +1,6 @@
 configfile: 'config.yaml'
 
 CHROMS = list(range(1, 23))
-CHROMS = [22]
 SCRATCH = config['SCRATCH']
 ANC_GENOME = config['ANC_GENOME']
 MASK = config['MASK']
