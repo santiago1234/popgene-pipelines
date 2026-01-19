@@ -1,7 +1,9 @@
-SCRATCH: '/data/scratch/smedina-scratch/241104-SingerInputFreeze1'
+SCRATCH: 'test-scratch'
 GENETIC_MAP: '/data/data_vault/smedina/data/common-resources/genetic_maps/shapeit4/chr{chrn}.b38.gmap'
 ANC_GENOME: '/data/data_vault/smedina/data/common-resources/homo_sapiens_ancestor_GRCh38/homo_sapiens_ancestor_{chrn}.fa'
 MASK: '/data/data_vault/smedina/data/common-resources/1000_genomes_mask/20160622.allChr.mask.bed'
-POPINFO: 'data/chr22.meta.csv'
-VCF: '/data/users/smedina/smedina/projects/genome-america/data/generated/23-06-07-AnalysisFreeze/data/non-masked/mex-chr{chrn}.vcf.gz' # input vcf containing samples
-RESULTS: '/data/data_vault/smedina/results/MxGentreesDemography/241104-SingerInputFreeze1' # directory for final results
+POPINFO: '/mnt/home_users/smedina/treesdemography/data/generated/250526-SINGERRUN-MX/popinfo.csv'
+# the raw vcf has the sites that were called we use this to see which snps were filtered out due to quality etc.
+RAW_VCF: '/data/data_lab/reference_panels/MX-Biobank-genomes-Singapur/share.scelse.ntu.edu.sg/mexican_n3133_jointcall_jlO3019aENnLy0u/4_final/mex.chr{chrn}.new.biallelic.noDups.renamed.vcf.gz' # input vcf containing samples
+VCF: '/data/data_vault/smedina/data/genome-asia/2412-GenomeAsiaFreeze3/analysis-freeze-vcfs/mxb_chr{chrn}.vcf.gz' # input vcf containing samples
+RESULTS: 'test-results' # directory for final results

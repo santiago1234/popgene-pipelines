@@ -1,17 +1,18 @@
-
 configfile: 'config.yaml'
 
 CHROMS = list(range(1, 23))
+CHROMS = [22]
 SCRATCH = config['SCRATCH']
 ANC_GENOME = config['ANC_GENOME']
 MASK = config['MASK']
 GENETIC_MAP = config['GENETIC_MAP']
 VCF = config['VCF']
+RAW_VCF = config['RAW_VCF']
 POPINFO = config['POPINFO']
 RESULTS = config['RESULTS']
 
 
-def all_out_put_files():
+def all_output_files():
     """
     list all ouput files
     """
@@ -20,9 +21,10 @@ def all_out_put_files():
         files = [
             f'{RESULTS}/chr{chrn}.meta.csv',
             f'{RESULTS}/chr{chrn}.vcf.gz',
-            f'{RESULTS}/chr{chrn}.hapmap',
+            f'{RESULTS}/chr{chrn}.ancestral.fa.gz',
             f'{RESULTS}/chr{chrn}.mask.bed',
-            f'{RESULTS}/chr{chrn}.filter.txt'
+            f'{RESULTS}/chr{chrn}.filter.txt',
+        	f'{RESULTS}/chr{chrn}.hapmap'
         ]
         out_files.extend(files)
     return out_files
@@ -30,7 +32,7 @@ def all_out_put_files():
 
 rule all:
     input:
-        all_out_put_files()
+        all_output_files()
 
 
 rule genetic_map:
@@ -40,7 +42,7 @@ rule genetic_map:
     input:
         gm = GENETIC_MAP
     output:
-        f'{RESULTS}/chr{{chrn}}.hapmap'
+        f'{SCRATCH}/chr{{chrn}}.hapmap'
     shell:
         """
         python scripts/relate_recombination_map.py {input} chr{wildcards.chrn} {output}
@@ -60,18 +62,36 @@ rule get_samples:
         tail -n +2 {input} | cut -d',' -f1 >{output}
         '''
 
+rule ancestral_genome:
+    """
+    We rename the chromosome name in the ancestral genome to match the vcf file
+    format chromosome name
+    """
+    input:
+        ANC_GENOME
+    output:
+        f'{RESULTS}/chr{{chrn}}.ancestral.fa.gz'
+    params:
+        chr_name='chr{chrn}'
+    shell:
+        """
+        (
+            echo '>{params.chr_name}'
+            sed '1d' {input}
+        ) | gzip -c > {output}
+        """
 
 
 rule analysis_vcf:
     """
-    Gets the samples for analysis
+    VCF that can be used as SINGER input
     """
     input:
         vcf = VCF,
         samples = f'{SCRATCH}/samples.txt'
     output:
-        f'{SCRATCH}/vcfs/chr{{chrn}}.vcf.gz',
-        f'{SCRATCH}/vcfs/chr{{chrn}}.vcf.gz.tbi',
+        f'{RESULTS}/chr{{chrn}}.vcf.gz',
+        f'{RESULTS}/chr{{chrn}}.vcf.gz.tbi',
     shell:
         """
         bcftools view -S {input.samples} {input.vcf} |\
@@ -79,63 +99,6 @@ rule analysis_vcf:
 
         bcftools index {output[0]} --tbi
         """
-
-## Ancestral allele polarization
-
-rule high_conf_ancestral:
-    input:
-        a_genome = ANC_GENOME,
-        vcf = f'{SCRATCH}/vcfs/chr{{chrn}}.vcf.gz'
-    output:
-        vcf = f'{SCRATCH}/vcfs/topolarize-chr{{chrn}}.vcf.gz'
-    log:
-        "logs/hig_conf_ancestral-chr{chrn}.log"
-    shell:
-        """
-        python scripts/highconf_sites_ancestral.py {input.vcf} {input.a_genome} chr{wildcards.chrn} {output} > {log} 2>&1
-        """
-
-
-rule rename_chr_in_anctralgnome:
-    """
-    The vcf and ancestral genome should match the chromosome name to run bcftools norm
-    """
-    input:
-        ANC_GENOME
-    output:
-        f'{SCRATCH}/ancestral_genome_chr{{chrn}}.fa'
-    params:
-        chr_name = 'chr{chrn}'
-    shell:
-        """
-        echo '>{params.chr_name}' >{output}
-        cat {input} | sed '1d' >>{output}
-        """
-
-
-rule polarize:
-    input:
-        a_genome = f'{SCRATCH}/ancestral_genome_chr{{chrn}}.fa',
-        vcf = f'{SCRATCH}/vcfs/topolarize-chr{{chrn}}.vcf.gz',
-        hapmap = f'{RESULTS}/chr{{chrn}}.hapmap'
-    output:
-        f'{RESULTS}/chr{{chrn}}.vcf.gz'
-    params:
-        temp_vcf = 'chr{chrn}_temp.vcf.gz',
-        temp_index = 'chr{chrn}_temp.vcf.gz.tbi',
-        chromosome = 'chr{chrn}'
-    shell:
-        """
-        # the vcf variant positon should not exceed the rate map
-        # get the hapmap max value in the hapmap
-        max_value=$(awk 'NR>1 {{print $2}}' {input.hapmap} | sort -n | tail -n 1)
-
-        bcftools norm --check-ref ws -f {input.a_genome} {input.vcf} -Oz -o {params.temp_vcf}
-        bcftools index {params.temp_vcf} --tbi
-        bcftools view -r {params.chromosome}:0-$max_value {params.temp_vcf} -Oz -o {output}
-        rm {params.temp_vcf} {params.temp_index}
-        """
-
 
 rule grch38_genome:
     """
@@ -153,6 +116,50 @@ rule grch38_genome:
         """
 
 
+rule full_mask:
+    """
+    Fix incomplete hapmap recombination map by ensuring the last position equals the
+    chromosome length in human.hg38.genome (append final row if needed).
+    """
+    input:
+        rec_map = f'{SCRATCH}/chr{{chrn}}.hapmap',
+        genome_size = f'{SCRATCH}/mask/human.hg38.genome'
+    output:
+        fixed_map = f'{RESULTS}/chr{{chrn}}.hapmap'
+    shell:
+        r"""
+        set -euo pipefail
+
+        chr="chr{wildcards.chrn}"
+
+        # chromosome size from genome file (2-col: chr<tab>size)
+        chr_size=$(awk -v c="$chr" '$1==c{{print $2; exit}}' {input.genome_size})
+        if [ -z "${{chr_size}}" ]; then
+          echo "ERROR: chromosome $chr not found in {input.genome_size}" >&2
+          exit 1
+        fi
+
+        # last position and last cM from hapmap
+        last_pos=$(awk -v c="$chr" '$1==c{{p=$2}} END{{print p}}' {input.rec_map})
+        last_cm=$(awk -v c="$chr" '$1==c{{cm=$4}} END{{print cm}}' {input.rec_map})
+
+        if [ -z "${{last_pos}}" ] || [ -z "${{last_cm}}" ]; then
+          echo "ERROR: could not parse last_pos/last_cm for $chr from {input.rec_map}" >&2
+          exit 1
+        fi
+
+        # write output (copy + optional append)
+        awk -v c="$chr" '$1==c{{print}}' {input.rec_map} > {output.fixed_map}
+
+        if [ "${{last_pos}}" -lt "${{chr_size}}" ]; then
+          # append final row: chr end 0 last_cm
+          printf "%s\t%d\t0\t%s\n" "$chr" "$chr_size" "$last_cm" >> {output.fixed_map}
+        elif [ "${{last_pos}}" -gt "${{chr_size}}" ]; then
+          echo "WARNING: $chr map ends after contig length ($last_pos > $chr_size) in {input.rec_map}" >&2
+        fi
+        """
+
+
 rule get_mask:
     """
     get the unnacessible regions for each chromosome
@@ -162,7 +169,7 @@ rule get_mask:
         genome = f'{SCRATCH}/mask/human.hg38.genome',
         hapmap = f'{RESULTS}/chr{{chrn}}.hapmap'
     output:
-        f'{SCRATCH}/mask/chr{{chrn}}.mask.bed'
+        f'{RESULTS}/chr{{chrn}}.mask.bed'
     params:
         chromosome = 'chr{chrn}'
     shell:
@@ -179,45 +186,6 @@ rule get_mask:
         '''
 
 
-rule low_density_mask:
-    """
-    Get the low density mask.
-    SINGER has problem runnning in windows of the genome with low variant density
-    """
-    input:
-        vcf = f'{RESULTS}/chr{{chrn}}.vcf.gz'
-    output:
-        f'{SCRATCH}/mask/chr{{chrn}}.low_density.bed'
-    shell:
-        """
-        python scripts/low_density_mask.py {input.vcf} {output}
-        """
-
-
-rule full_mask:
-    """
-    mask + low density mask
-    """
-    input:
-        mask = f'{SCRATCH}/mask/chr{{chrn}}.mask.bed',
-        low_density = f'{SCRATCH}/mask/chr{{chrn}}.low_density.bed',
-        hapmap = f'{RESULTS}/chr{{chrn}}.hapmap'
-    output:
-        f'{RESULTS}/chr{{chrn}}.mask.bed'
-    shell:
-        """
-        # the mask length should not exceed the rate map
-        # get the mask value in the hapmap
-        max_value=$(awk 'NR>1 {{print $2}}' {input.hapmap} | sort -n | tail -n 1)
-
-
-        cat {input.mask} {input.low_density} |\
-            sortBed |\
-            mergeBed -i - |\
-            awk -v max="$max_value" '$3 < max' >{output}
-        """
-
-
 rule metadata:
     """
     Here we just make a copy as we need one per chormosome for singer
@@ -231,22 +199,42 @@ rule metadata:
         cp {input} {output}
         """
 
-rule get_filtered_sites:
+
+rule raw_vcf:
     """
-    Extracts filtered-out variant sites by comparing the positions present in the
-    VCF before and after processing. The output is a list of sites (POS)
-    that were present in the prefilter VCF but are missing from the postfilter VCF.
+    VCF that has the sites that were called in the data set
     """
     input:
-        prefilter = f"{SCRATCH}/vcfs/chr{{chrn}}.vcf.gz",
-        posfilter = f"{RESULTS}/chr{{chrn}}.vcf.gz"
+        vcf = RAW_VCF,
+        samples = f'{SCRATCH}/samples.txt'
     output:
-        filtered_sites = f"{RESULTS}/chr{{chrn}}.filter.txt",
-        pre_sites = f"{SCRATCH}/vcfs/chr{{chrn}}.prefiltered_sites.txt",
-        post_sites = f"{SCRATCH}/vcfs/chr{{chrn}}.posfiltered_sites.txt"
+        f'{SCRATCH}/raw_chr{{chrn}}.vcf.gz',
+        f'{SCRATCH}/raw_chr{{chrn}}.vcf.gz.tbi',
     shell:
         """
-        bcftools query -f '%CHROM\\t%POS\\n' {input.prefilter} > {output.pre_sites}
-        bcftools query -f '%CHROM\\t%POS\\n' {input.posfilter} > {output.post_sites}
-        grep -Fvx -f {output.post_sites} {output.pre_sites} | cut -f2 > {output.filtered_sites}
+        bcftools view --force-samples -S {input.samples} {input.vcf} |\
+            bcftools view -m2 -M2 -v snps |\
+            bcftools view -c1 -Oz -o {output[0]}
+
+        bcftools index {output[0]} --tbi
         """
+
+
+rule filtered_sites:
+    """
+    Sites present in pre-filter VCF but absent in post-filter VCF
+    (1-based POS, one per line)
+    """
+    input:
+        pre_vcf=f'{SCRATCH}/raw_chr{{chrn}}.vcf.gz',
+        post_vcf=f'{RESULTS}/chr{{chrn}}.vcf.gz'
+    output:
+        f'{RESULTS}/chr{{chrn}}.filter.txt'
+    shell:
+        """
+        comm -23 \
+          <(bcftools query -f '%POS\n' {input.pre_vcf} | sort -n) \
+          <(bcftools query -f '%POS\n' {input.post_vcf} | sort -n) \
+        > {output}
+        """
+
