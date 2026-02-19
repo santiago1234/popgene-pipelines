@@ -1,0 +1,194 @@
+from __future__ import annotations
+
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+import demes
+import tskit
+import tszip
+
+
+#ts_simulation = tskit.load("../260212-3Ancestries/simulated_chr10.trees")
+#ts_data = tszip.load("../260212-3Ancestries/chr10.10.tsz")
+
+
+def _population_nodes_simulation(ts, population):
+    """
+    Get sample node IDs for a named population in a simulated tree sequence.
+    """
+    for pid, pop in enumerate(ts.populations()):
+        if pop.metadata.get("name") == population:
+            return ts.samples(population=pid)
+    raise ValueError(f"Population name not found in ts metadata: {population}")
+
+
+def _population_nodes_data(ts, population):
+    """
+    Get node IDs for individuals whose metadata['population'] == population
+    (SINGER-inferred tree sequences).
+    """
+    nodes = []
+    for ind in ts.individuals():
+        if ind.metadata.get("population") == population:
+            nodes.extend(ind.nodes.tolist())
+    return nodes
+
+
+def population_nodes(ts, population):
+    """
+    Get sample node IDs for a named population in a tree sequence.
+    """
+    # auto: prefer data-style first (works for SINGER-inferred),
+    # but if individual metadata is bytes (common in simulations), fall back.
+    try:
+        nodes = _population_nodes_data(ts, population)
+        if nodes:
+            return nodes
+    except AttributeError as e:
+        # Typical: ind.metadata is bytes -> no .get()
+        if "bytes" not in str(e) or "get" not in str(e):
+            raise
+
+    # fallback to simulation-style
+    return _population_nodes_simulation(ts, population)
+
+
+def get_sfs(ts, population):
+    """
+    Compute the site-frequency spectrum for a named population.
+    """
+    S = population_nodes(ts, population)
+    return ts.allele_frequency_spectrum(
+        sample_sets=[S],
+        polarised=True,
+        mode="site",
+        span_normalise=False,
+        windows=None,
+    )
+
+
+def make_time_windows(
+    gen_time_years: float = 28,
+    y1_end: int = 15_000,
+    y2_end: int = 30_000,
+    y3_end: int = 100_000,
+    step1: int = 500,
+    step2: int = 1_000,
+    step3: int = 1_000,
+) -> np.ndarray:
+    def years_to_gen(y):
+        return y / gen_time_years
+
+    w1 = np.arange(0,      y1_end + step1, step1)
+    w2 = np.arange(y1_end, y2_end + step2, step2)
+    w3 = np.arange(y2_end, y3_end + step3, step3)
+
+    tw_years = np.unique(np.concatenate([w1, w2, w3, [np.inf]])).astype(float)
+    tw_gen = tw_years.copy()
+    finite = np.isfinite(tw_gen)
+    tw_gen[finite] = years_to_gen(tw_gen[finite])
+
+    tw_gen[0] = 0.0
+    tw_gen[-1] = np.inf
+    return tw_gen
+
+
+def coal_rate_df( ts: tskit.TreeSequence, population: str,
+                 make_time_windows_fn=None,) -> pd.DataFrame:
+    S = population_nodes(ts, population)
+
+    time_w = make_time_windows() if make_time_windows_fn is None else np.asarray(make_time_windows_fn(), dtype=float)
+
+    rates = ts.pair_coalescence_rates(
+        time_windows=time_w,
+        sample_sets=[S],
+        indexes=[(0, 0)],
+    )
+
+    # you said this is always (1, n_bins)
+    rates = rates[0]
+
+    return pd.DataFrame(
+        {
+            "Population": [population] * (len(time_w) - 1),
+            "t0_gen": time_w[:-1],
+            "t1_gen": time_w[1:],
+            "coal_rate": rates,
+        }
+    )
+
+
+def cross_coal_rates_df(
+    ts: tskit.TreeSequence,
+    popA: str,
+    popB: str,
+    make_time_windows_fn=None,
+) -> pd.DataFrame:
+    """
+    Wide DF of pair coalescence rates for two populations.
+
+    Ensures popA/popB are alphabetically ordered in the output.
+    Returns one row per time bin with:
+      popA, popB, t0_gen, t1_gen, tmid_gen,
+      rate_AA, rate_AB, rate_BB, RCCR
+
+    RCCR is always constrained to [0, 1] (MSMC-like).
+    """
+    if popA == popB:
+        raise ValueError("popA and popB must be different for cross rates.")
+
+    # Enforce alphabetical order on names for output consistency
+    a_name, b_name = sorted([popA, popB])
+
+    A = population_nodes(ts, a_name)
+    B = population_nodes(ts, b_name)
+
+    if len(A) == 0:
+        raise ValueError(f"No sample nodes found for popA='{a_name}'")
+    if len(B) == 0:
+        raise ValueError(f"No sample nodes found for popB='{b_name}'")
+
+    time_w = (
+        make_time_windows()
+        if make_time_windows_fn is None
+        else np.asarray(make_time_windows_fn(), dtype=float)
+    )
+
+    # AA, AB, BB
+    rates = ts.pair_coalescence_rates(
+        time_windows=time_w,
+        sample_sets=[A, B],
+        indexes=[(0, 0), (0, 1), (1, 1)],
+    )
+    rate_AA = rates[0]
+    rate_AB = rates[1]
+    rate_BB = rates[2]
+
+    denom = rate_AA + rate_BB
+    with np.errstate(divide="ignore", invalid="ignore"):
+        rccr = (2.0 * rate_AB) / denom
+
+    # Always clip RCCR to [0, 1], keeping NaNs as NaN
+    finite = np.isfinite(rccr)
+    rccr = rccr.copy()
+    rccr[finite] = np.clip(rccr[finite], 0.0, 1.0)
+
+    df = pd.DataFrame(
+        {
+            "popA": a_name,
+            "popB": b_name,
+            "t0_gen": time_w[:-1],
+            "t1_gen": time_w[1:],
+            "rate_AA": rate_AA,
+            "rate_AB": rate_AB,
+            "rate_BB": rate_BB,
+            "RCCR": rccr,
+        }
+    )
+
+    df["tmid_gen"] = (df["t0_gen"] + df["t1_gen"]) / 2.0
+    df.loc[~np.isfinite(df["tmid_gen"]), "tmid_gen"] = np.nan
+
+    return df
+

@@ -1,0 +1,12 @@
+mutation_rate: 8e-9          # per bp per generation
+sequence_length: 133797422    # chr10 (GRCh38), in bp
+recombination_map_path: "chr10.b38.gmap"
+demes_graph_path: "../../models/251007-PacficiConnectionTrujillo/results/optimization/PL_top1.yaml"
+demes_mdl: "PL" # set to null if you pass a demes_graph_path
+
+
+samples:
+  Tarahumara: 10
+  Tzotzil: 10
+  Mixe: 10
+

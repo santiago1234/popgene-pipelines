@@ -1,0 +1,131 @@
+description: 'Demographic model representing three major Indigenous ancestries in
+  ancient Mexico: northern ancestry (Tarahumara), central Mesoamerican ancestry (Mixe),
+  and southeastern Mayan ancestry (Tzotzil). Mixe represents the ancestral Native
+  American population, with a constant size during an early epoch. Tarahumara and
+  Tzotzil split from Mixe around 8000 years ago. The model also includes a European
+  population and recent admixture pulses into each Indigenous group, reflecting colonial
+  contact approximately 400 years ago.
+
+  '
+time_units: years
+generation_time: 29
+demes:
+- name: ancestral
+  description: Ancestral population (parameters from doi.org/10.1101/2023.03.06.531060)
+  epochs:
+  - {end_time: 483457, start_size: 5220.632599572625}
+  - {end_time: 88347, start_size: 14288.289257254422}
+  - {end_time: 55000, start_size: 1160.3477442136198}
+- name: Neanderthal
+  description: Neanderthal population
+  start_time: 600000
+  ancestors: [ancestral]
+  epochs:
+  - {end_time: 55000, start_size: 1500}
+- name: European
+  description: European population
+  ancestors: [ancestral]
+  epochs:
+  - {end_time: 300, start_size: 6366.861332566061}
+- name: CHB
+  description: Han Chinese
+  ancestors: [ancestral]
+  epochs:
+  - {end_time: 300, start_size: 5239.05549187578}
+- name: aNAT
+  description: Ancestral Native American population
+  start_time: 20890.304968546436
+  ancestors: [CHB, European]
+  proportions: [0.5380551609931127, 0.4619448390068873]
+  epochs:
+  - {end_time: 17000, start_size: 126.55699519195613}
+- name: SNA
+  description: Ancestral Southern Native American
+  ancestors: [aNAT]
+  epochs:
+  - {end_time: 13000, start_size: 9999.999753609549}
+- name: NNA
+  description: Ancestral Northen Native American
+  ancestors: [aNAT]
+  epochs:
+  - {end_time: 13000, start_size: 3000}
+- name: Mixe
+  description: Represents central Mesoamerican ancestry and ancestral to South American
+    groups
+  start_time: 13000
+  ancestors: [SNA, NNA]
+  proportions: [0.8433648851748456, 0.15663511482515435]
+  epochs:
+  - {end_time: 500, start_size: 3915.770681860091}
+  - {end_time: 0, start_size: 435.3583416799539}
+- name: Tarahumara
+  description: Represents northern Indigenous ancestry in Mexico
+  start_time: 12822.618573562579
+  ancestors: [Mixe]
+  epochs:
+  - {end_time: 500, start_size: 4371.308168156394}
+  - {end_time: 0, start_size: 513.6681885719252}
+- name: Tzotzil
+  description: Represents Mayan ancestry in Mexico
+  start_time: 6036.95008943785
+  ancestors: [Mixe]
+  epochs:
+  - {end_time: 500, start_size: 28673.058998761593}
+  - {end_time: 0, start_size: 446.34637626703704}
+- name: WestMx
+  description: West Mexican ancestry
+  start_time: 8463.298669161559
+  ancestors: [Tarahumara]
+  epochs:
+  - {end_time: 500, start_size: 29833.051322685442}
+  - {end_time: 0, start_size: 24040.997167304566}
+- name: Trujillo
+  description: Represents an North West South American lineage
+  start_time: 12000
+  ancestors: [Mixe]
+  epochs:
+  - {end_time: 500, start_size: 29999.99999466582}
+  - {end_time: 0, start_size: 583.2133197688013}
+migrations:
+- demes: [CHB, European]
+  rate: 8.380598319846353e-06
+- demes: [aNAT, European]
+  rate: 0.003339870287898258
+  end_time: 18000
+- demes: [aNAT, CHB]
+  rate: 0.006099659740578681
+- {source: Tarahumara, dest: Mixe, end_time: 2000, rate: 0.0004876050314068182}
+- {source: Tarahumara, dest: Tzotzil, end_time: 2000, rate: 0.0022103695003645113}
+- {source: Mixe, dest: Tarahumara, end_time: 2000, rate: 0.00038844342353382214}
+- {source: Mixe, dest: Tzotzil, end_time: 2000, rate: 0.00021476121035135892}
+- {source: Tzotzil, dest: Tarahumara, end_time: 2000, rate: 0.000750242295391825}
+- {source: Tzotzil, dest: Mixe, end_time: 2000, rate: 9.603891228309074e-05}
+- {source: Mixe, dest: Trujillo, start_time: 5000, end_time: 4500, rate: 0.04083563377298116}
+- {source: Mixe, dest: WestMx, rate: 0.0007}
+- {source: WestMx, dest: Trujillo, start_time: 1000, end_time: 500, rate: 6.441082341127326e-06}
+- {source: Trujillo, dest: WestMx, start_time: 1000, end_time: 500, rate: 0.012770208179071117}
+pulses:
+- sources: [Neanderthal]
+  dest: ancestral
+  time: 60000
+  proportions: [0.02]
+- sources: [European]
+  dest: Mixe
+  time: 400
+  proportions: [0.004]
+- sources: [European]
+  dest: Tarahumara
+  time: 400
+  proportions: [0.02]
+- sources: [European]
+  dest: Tzotzil
+  time: 400
+  proportions: [0.008]
+- sources: [European]
+  dest: Trujillo
+  time: 400
+  proportions: [0.1014]
+- sources: [European]
+  dest: WestMx
+  time: 400
+  proportions: [0.0709]
