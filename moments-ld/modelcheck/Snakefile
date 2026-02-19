@@ -1,0 +1,25 @@
+import os
+import yaml
+
+SCRATCH = config["scratch"]
+RESULTS = config["results"]
+MODELS = config["models"]
+
+# simulation params
+MUT_RATE = config.get("mutation_rate", 8e-9)
+SEQ_LEN  = config.get("sequence_length", 133_797_422)
+RECOMB_MAP = config["recombination_map_path"]
+
+POPS = list(config["sim_samples"].keys())
+
+include: 'rules/simulation.smk'
+include: 'rules/coalrates.smk'
+
+
+rule all:
+    input:
+        expand(
+            f"{RESULTS}/" + "coal_rates_model/{mdl}_pop_{population}.csv",
+            mdl=list(MODELS.keys()),
+            population=POPS
+            )

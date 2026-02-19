@@ -1,0 +1,19 @@
+scratch: "scratch" # temporal stuff
+results: "results" # results dir
+
+
+models:
+  # do not use "_" in keys as it will confuse the pipelinejj
+  amBExpo2E1: "example/amB_expo2_e1_run4.yaml"
+
+# Simulation parameters
+
+sim_samples:
+  Tarahumara: 11
+  Mixe: 15
+  Tzotzil: 30
+  CHB: 12
+
+mutation_rate: 8e-9
+sequence_length: 133797422
+recombination_map_path: "example/chr10.b38.gmap"

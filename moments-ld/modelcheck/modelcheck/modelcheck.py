@@ -73,9 +73,9 @@ def make_time_windows(
     y1_end: int = 15_000,
     y2_end: int = 30_000,
     y3_end: int = 100_000,
-    step1: int = 500,
+    step1: int = 250,
     step2: int = 1_000,
-    step3: int = 1_000,
+    step3: int = 10_000,
 ) -> np.ndarray:
     def years_to_gen(y):
         return y / gen_time_years
@@ -89,7 +89,7 @@ def make_time_windows(
     finite = np.isfinite(tw_gen)
     tw_gen[finite] = years_to_gen(tw_gen[finite])
 
-    tw_gen[0] = 0.0
+    tw_gen[0] = 0
     tw_gen[-1] = np.inf
     return tw_gen
 
