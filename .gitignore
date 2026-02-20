@@ -1,3 +1,5 @@
+moments-ld/modelcheck/example/*
+moments-ld/modelcheck/scratch/*
 singer/singer-snakemake/
 local-ancestry/bin
 moments-ld/moments

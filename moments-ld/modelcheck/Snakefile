@@ -11,6 +11,31 @@ SEQ_LEN  = config.get("sequence_length", 133_797_422)
 RECOMB_MAP = config["recombination_map_path"]
 
 POPS = list(config["sim_samples"].keys())
+POPPAIRS = config["poppairs"]
+
+
+def parse_int_range(s: str) -> list[int]:
+    """
+    Parse an inclusive integer range from a string like:
+      "0-9", "2-2", or "7"
+    Returns a list of ints.
+    """
+    s = s.strip()
+    if "-" in s:
+        a_str, b_str = s.split("-", 1)
+        a = int(a_str.strip())
+        b = int(b_str.strip())
+        step = 1 if b >= a else -1
+        return list(range(a, b + step, step))
+    return [int(s)]
+
+
+
+# Parse ranges from config (expects strings like "0-9" and "2-2")
+CHAINS = parse_int_range(config["chains"])
+CHROMS = parse_int_range(config["chroms"])
+print(CHROMS)
+
 
 include: 'rules/simulation.smk'
 include: 'rules/coalrates.smk'
@@ -18,8 +43,28 @@ include: 'rules/coalrates.smk'
 
 rule all:
     input:
+        # within-pop coal rates (model)
         expand(
             f"{RESULTS}/" + "coal_rates_model/{mdl}_pop_{population}.csv",
             mdl=list(MODELS.keys()),
-            population=POPS
-            )
+            population=POPS,
+        ),
+        # cross-pop coal rates (model)
+        expand(
+            f"{RESULTS}/" + "rccr_rates_model/{mdl}_pair_{pair}.csv",
+            mdl=list(MODELS.keys()),
+            pair=POPPAIRS,
+        ),
+
+        # within-pop coal rates (data)
+        expand(
+            f"{RESULTS}/" + "coal_rates_data/{population}_chain_{chain}.csv",
+            population=POPS,
+            chain=CHAINS,
+        ),
+#        # cross-pop coal rates (data)
+#        expand(
+#            f"{RESULTS}/" + "rccr_rates_data/pair_{pair}_chain_{chain}.csv",
+#            pair=POPPAIRS,
+#            chain=CHAINS,
+#        )

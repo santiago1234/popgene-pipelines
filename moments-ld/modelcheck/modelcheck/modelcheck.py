@@ -74,7 +74,7 @@ def make_time_windows(
     y2_end: int = 30_000,
     y3_end: int = 100_000,
     step1: int = 250,
-    step2: int = 1_000,
+    step2: int = 4_000,
     step3: int = 10_000,
 ) -> np.ndarray:
     def years_to_gen(y):
@@ -94,11 +94,51 @@ def make_time_windows(
     return tw_gen
 
 
-def coal_rate_df( ts: tskit.TreeSequence, population: str,
-                 make_time_windows_fn=None,) -> pd.DataFrame:
+def rolling_median(x: np.ndarray, k: int = 3) -> np.ndarray:
+    """
+    Rolling median with a centered window of size k (odd).
+    Uses edge windows truncated to available points.
+    Preserves NaNs where the window has no finite values.
+    """
+    if k < 1 or k % 2 == 0:
+        raise ValueError("k must be an odd integer >= 1")
+
+    x = np.asarray(x, dtype=float)
+    n = x.size
+    half = k // 2
+    out = np.full(n, np.nan, dtype=float)
+
+    for i in range(n):
+        lo = max(0, i - half)
+        hi = min(n, i + half + 1)
+        w = x[lo:hi]
+        w = w[np.isfinite(w)]
+        if w.size:
+            out[i] = np.median(w)
+
+    return out
+
+
+def coal_rate_df(
+    ts: tskit.TreeSequence,
+    population: str,
+    make_time_windows_fn=None,
+) -> pd.DataFrame:
+    """
+    Compute within-population coalescence rates for a named population.
+
+    Returns one row per time bin with:
+      Population, t0_gen, t1_gen, tmid_gen, coal_rate, coal_rate_smooth
+
+    coal_rate_smooth is a rolling median with k=3.
+    """
     S = population_nodes(ts, population)
 
-    time_w = make_time_windows() if make_time_windows_fn is None else np.asarray(make_time_windows_fn(), dtype=float)
+    time_w = (
+        make_time_windows()
+        if make_time_windows_fn is None
+        else np.asarray(make_time_windows_fn(), dtype=float)
+    )
 
     rates = ts.pair_coalescence_rates(
         time_windows=time_w,
@@ -106,17 +146,25 @@ def coal_rate_df( ts: tskit.TreeSequence, population: str,
         indexes=[(0, 0)],
     )
 
-    # you said this is always (1, n_bins)
-    rates = rates[0]
+    # expected shape: (1, n_bins)
+    coal_rate = rates[0]
 
-    return pd.DataFrame(
+    coal_rate_smooth = rolling_median(coal_rate)
+
+    df = pd.DataFrame(
         {
             "Population": [population] * (len(time_w) - 1),
             "t0_gen": time_w[:-1],
             "t1_gen": time_w[1:],
-            "coal_rate": rates,
+            "coal_rate": coal_rate,
+            "coal_rate_smooth": coal_rate_smooth,
         }
     )
+
+    df["tmid_gen"] = (df["t0_gen"] + df["t1_gen"]) / 2.0
+    df.loc[~np.isfinite(df["tmid_gen"]), "tmid_gen"] = np.nan
+
+    return df
 
 
 def cross_coal_rates_df(
@@ -131,9 +179,10 @@ def cross_coal_rates_df(
     Ensures popA/popB are alphabetically ordered in the output.
     Returns one row per time bin with:
       popA, popB, t0_gen, t1_gen, tmid_gen,
-      rate_AA, rate_AB, rate_BB, RCCR
+      rate_AA, rate_AB, rate_BB, RCCR, RCCR_smooth
 
     RCCR is always constrained to [0, 1] (MSMC-like).
+    RCCR_smooth is a rolling median with (also clipped to [0,1]).
     """
     if popA == popB:
         raise ValueError("popA and popB must be different for cross rates.")
@@ -174,6 +223,12 @@ def cross_coal_rates_df(
     rccr = rccr.copy()
     rccr[finite] = np.clip(rccr[finite], 0.0, 1.0)
 
+    # Rolling median smoothing + clip
+    rccr_smooth = rolling_median(rccr)
+    finite_s = np.isfinite(rccr_smooth)
+    rccr_smooth = rccr_smooth.copy()
+    rccr_smooth[finite_s] = np.clip(rccr_smooth[finite_s], 0.0, 1.0)
+
     df = pd.DataFrame(
         {
             "popA": a_name,
@@ -184,6 +239,7 @@ def cross_coal_rates_df(
             "rate_AB": rate_AB,
             "rate_BB": rate_BB,
             "RCCR": rccr,
+            "RCCR_smooth": rccr_smooth,
         }
     )
 
@@ -191,4 +247,3 @@ def cross_coal_rates_df(
     df.loc[~np.isfinite(df["tmid_gen"]), "tmid_gen"] = np.nan
 
     return df
-

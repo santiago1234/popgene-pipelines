@@ -17,3 +17,19 @@ sim_samples:
 mutation_rate: 8e-9
 sequence_length: 133797422
 recombination_map_path: "example/chr10.b38.gmap"
+
+# pair of populations to compute cross coals
+
+# Population pairs for cross coalescence (AA/AB/BB + RCCR)
+# Format: "PopA__PopB"
+poppairs:
+  - "Mixe__CHB"
+  - "Mixe__Tarahumara"
+  - "Mixe__Tzotzil"
+
+# Data
+# Chroms and chains to compute statistics from inferred trees
+chains: "1-10"
+chroms: "2-2"
+
+singer_trees: 'example/chr{chrn}.{chain}.tsz'

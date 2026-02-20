@@ -27,7 +27,7 @@ def main(ts_files, population, out_csv, pop2=None):
     if pop2 is None:
         results = modelcheck.coal_rate_df(trees, population)
     else:
-        results = modelcheck.cross_coal_rates_wide_df(trees, population, pop2)
+        results = modelcheck.cross_coal_rates_df(trees, population, pop2)
 
     out_csv = Path(out_csv)
     out_csv.parent.mkdir(parents=True, exist_ok=True)

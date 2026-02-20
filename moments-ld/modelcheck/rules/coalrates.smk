@@ -18,3 +18,51 @@ rule coal_model:
           -p {params.population} \
           -o {output} > {log} 2>&1
         """
+
+
+rule crosscoal_model:
+    input:
+        trees = f"{SCRATCH}/simulations/mdl_{{mdl}}.ts"
+    output:
+        f"{RESULTS}/rccr_rates_model/{{mdl}}_pair_{{pair}}.csv"
+    params:
+        pop1 = lambda wc: wc.pair.split("__")[0],
+        pop2 = lambda wc: wc.pair.split("__")[1],
+    log:
+        f"{SCRATCH}/logs/crosscoal_model/{{mdl}}_pair_{{pair}}.log"
+    shell:
+        """
+        modelcheck-coal-rates {input.trees} \
+          -p {params.pop1} \
+          --pop2 {params.pop2} \
+          -o {output} > {log} 2>&1
+        """
+
+
+rule coal_data:
+    """
+    Compute within-population coalescence rates for data (SINGER-inferred TSZ).
+    One output per (population, chain), concatenating across CHROMS for that chain.
+    """
+    input:
+        singer_trees=lambda wc: [
+            config["singer_trees"].format(chrn=chrn, chain=wc.chain)
+            for chrn in CHROMS
+        ]
+    output:
+        f"{RESULTS}/coal_rates_data/{{population}}_chain_{{chain}}.csv"
+    params:
+        population="{population}"
+    resources:
+        mem_mb=10_000
+    log:
+        f"{SCRATCH}/logs/coal_data/{{population}}_chain_{{chain}}.log"
+    shell:
+        """
+        modelcheck-coal-rates {input.singer_trees} \
+          -p {params.population} \
+          -o {output} > {log} 2>&1
+        """
+
+
+
