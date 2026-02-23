@@ -2,19 +2,7 @@
 from pathlib import Path
 import argparse
 
-import tszip
 from modelcheck import modelcheck
-
-
-def load_and_concatenate_ts(ts_files):
-    """Load multiple tszip tree sequences and concatenate them in order."""
-    if not ts_files:
-        raise ValueError("ts_files is empty.")
-
-    trees = tszip.load(str(ts_files[0]))
-    for ts_file in ts_files[1:]:
-        trees = trees.concatenate(tszip.load(str(ts_file)))
-    return trees
 
 
 def main(ts_files, population, out_csv, pop2=None):
@@ -22,7 +10,7 @@ def main(ts_files, population, out_csv, pop2=None):
     Compute coalescence-rate df for `population` (single-pop) and write to CSV.
     If pop2 is provided, compute cross coalescence rates between population and pop2.
     """
-    trees = load_and_concatenate_ts(ts_files)
+    trees = modelcheck.load_and_concatenate_ts(ts_files)
 
     if pop2 is None:
         results = modelcheck.coal_rate_df(trees, population)

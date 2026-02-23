@@ -29,3 +29,4 @@ modelcheck = ["data/*.yaml", "data/*.yml"]
 [project.scripts]
 modelcheck-coal-rates = "modelcheck.cli.coal_rates:cli"
 modelcheck-simulate   = "modelcheck.cli.simulation:cli"
+modelcheck-sfs        = "modelcheck.cli.sfs:cli"

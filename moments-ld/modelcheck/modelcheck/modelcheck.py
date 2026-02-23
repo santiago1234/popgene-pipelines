@@ -9,8 +9,15 @@ import tskit
 import tszip
 
 
-#ts_simulation = tskit.load("../260212-3Ancestries/simulated_chr10.trees")
-#ts_data = tszip.load("../260212-3Ancestries/chr10.10.tsz")
+def load_and_concatenate_ts(ts_files):
+    """Load multiple tszip tree sequences and concatenate them in order."""
+    if not ts_files:
+        raise ValueError("ts_files is empty.")
+
+    trees = tszip.load(str(ts_files[0]))
+    for ts_file in ts_files[1:]:
+        trees = trees.concatenate(tszip.load(str(ts_file)))
+    return trees
 
 
 def _population_nodes_simulation(ts, population):
@@ -62,9 +69,32 @@ def get_sfs(ts, population):
     return ts.allele_frequency_spectrum(
         sample_sets=[S],
         polarised=True,
-        mode="site",
+        mode="branch",
         span_normalise=False,
         windows=None,
+    )
+
+
+def sfs_df(ts: tskit.TreeSequence, population: str) -> pd.DataFrame:
+    """
+    Compute the (branch) site-frequency spectrum (SFS) for `population`
+    and return it as a tidy DataFrame.
+
+    Columns:
+      - Population: population name
+      - k: allele-count bin index (0..len(sfs)-1)
+      - sfs: SFS value
+
+    Uses get_sfs(ts, population) defined in this module.
+    """
+    sfs = np.asarray(get_sfs(ts, population), dtype=float).reshape(-1)
+
+    return pd.DataFrame(
+        {
+            "Population": [population] * sfs.size,
+            "k": np.arange(sfs.size, dtype=int),
+            "sfs": sfs,
+        }
     )
 
 
