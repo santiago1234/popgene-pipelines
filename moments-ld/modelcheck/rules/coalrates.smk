@@ -65,4 +65,29 @@ rule coal_data:
         """
 
 
-
+rule crosscoal_data:
+    """
+    Compute cross-pop coalescence rates for data (AA/AB/BB + RCCR) for a pop pair.
+    One output per (pair, chain), concatenating across CHROMS for that chain.
+    """
+    input:
+        singer_trees=lambda wc: [
+            config["singer_trees"].format(chrn=chrn, chain=wc.chain)
+            for chrn in CHROMS
+        ]
+    output:
+        f"{RESULTS}/rccr_rates_data/pair_{{pair}}_chain_{{chain}}.csv"
+    params:
+        pop1=lambda wc: wc.pair.split("__")[0],
+        pop2=lambda wc: wc.pair.split("__")[1],
+    resources:
+        mem_mb=10_000
+    log:
+        f"{SCRATCH}/logs/crosscoal_data/pair_{{pair}}_chain_{{chain}}.log"
+    shell:
+        r"""
+        modelcheck-coal-rates {input.singer_trees} \
+          -p {params.pop1} \
+          --pop2 {params.pop2} \
+          -o {output} > {log} 2>&1
+        """

@@ -3,8 +3,10 @@ results: "results" # results dir
 
 
 models:
-  # do not use "_" in keys as it will confuse the pipelinejj
-  amBExpo2E1: "example/amB_expo2_e1_run4.yaml"
+  # test models, go from the past to the present
+  base: "/data/tmp/smedina/250529-ThreeAcestriesFinal/optimization/explore/base_run18.yaml"
+  EasAmeSplit: "/data/tmp/smedina/250529-ThreeAcestriesFinal/optimization/explore/EasAmeSplit_run4.yaml"
+  EasGrow: "/data/tmp/smedina/250529-ThreeAcestriesFinal/optimization/explore/EasGrow_run16.yaml"
 
 # Simulation parameters
 
@@ -15,8 +17,8 @@ sim_samples:
   CHB: 12
 
 mutation_rate: 8e-9
-sequence_length: 133797422
-recombination_map_path: "example/chr10.b38.gmap"
+sequence_length: 242193529
+recombination_map_path: "/data/data_vault/smedina/data/common-resources/genetic_maps/shapeit4/chr2.b38.gmap"
 
 # pair of populations to compute cross coals
 
@@ -33,4 +35,5 @@ poppairs:
 chains: "1-10"
 chroms: "2-2"
 
-singer_trees: 'example/chr{chrn}.{chain}.tsz'
+singer_trees: '/data/tmp/smedina/260220-SINGER-TREES-TMP/chr{chrn}/trees/chr{chrn}.{chain}.tsz'
+#singer_trees: '/data/data_vault/smedina/results/MxGentreesDemography/250714-SINGER-FullSet_n_621/chr2/trees/chr{chrn}.{chain}.tsz'
