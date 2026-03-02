@@ -34,6 +34,8 @@ def parse_int_range(s: str) -> list[int]:
 # Parse ranges from config (expects strings like "0-9" and "2-2")
 CHAINS = parse_int_range(config["chains"])
 CHROMS = parse_int_range(config["chroms"])
+# TODO: remove
+CHROMS = [10, 14, 16]
 print(CHROMS)
 
 
@@ -62,9 +64,22 @@ rule all:
             population=POPS,
             chain=CHAINS,
         ),
-#        # cross-pop coal rates (data)
-#        expand(
-#            f"{RESULTS}/" + "rccr_rates_data/pair_{pair}_chain_{chain}.csv",
-#            pair=POPPAIRS,
-#            chain=CHAINS,
-#        )
+        # cross-pop coal rates (data)
+        expand(
+            f"{RESULTS}/" + "rccr_rates_data/pair_{pair}_chain_{chain}.csv",
+            pair=POPPAIRS,
+            chain=CHAINS,
+        ),
+
+        # within-pop SFS (model)
+        expand(
+            f"{RESULTS}/" + "sfs_model/{mdl}_pop_{population}.csv",
+            mdl=list(MODELS.keys()),
+            population=POPS,
+        ),
+        # within-pop SFS (data)
+        expand(
+            f"{RESULTS}/" + "sfs_data/{population}_chain_{chain}.csv",
+            population=POPS,
+            chain=CHAINS,
+        )

@@ -70,7 +70,7 @@ def get_sfs(ts, population):
         sample_sets=[S],
         polarised=True,
         mode="branch",
-        span_normalise=False,
+        span_normalise=True,
         windows=None,
     )
 
