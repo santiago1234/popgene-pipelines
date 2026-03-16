@@ -10,7 +10,6 @@ MASK = config['mask']
 USEMASK = config['usemask']
 HAP_IBD = config['HAP_IBD']
 
-
 rule all:
     input:
         expand(f"{SCRATCH}" + "/vcfs/preprocc_chr{chrn}.vcf.gz", chrn=CHROMS),
@@ -44,22 +43,34 @@ rule preprocc_vcf:
 
 rule hap_ibd:
     input:
-        vcf = f"{SCRATCH}/vcfs/preprocc_chr{{chrn}}.vcf.gz",
+        vcf  = f"{SCRATCH}/vcfs/preprocc_chr{{chrn}}.vcf.gz",
         gmap = config['geneticmap']
     output:
         multiext(f'{RESDIR}/mex.chr{{chrn}}', '.log', '.ibd.gz', '.hbd.gz')
     params:
-        outprefix = f'{RESDIR}/mex.chr{{chrn}}',
-        min_mac = MIN_MAC
+        outprefix   = f'{RESDIR}/mex.chr{{chrn}}',
+        min_mac     = config['min_mac'],
+        min_seed    = config.get('min_seed',    1.5),
+        min_output  = config.get('min_output',  2.0),
+        min_extend  = config.get('min_extend',  1.0),
+        min_markers = config.get('min_markers', 150),
+        max_gap     = config.get('max_gap',     1000)
     threads: 10
     resources:
-        mem_gb=20
+        mem_gb = 20
     log:
         'logs/hdp-ibd-chr{chrn}.log'
     shell:
         """
         java -Xmx10g -jar {HAP_IBD} \
-            gt={input.vcf} map={input.gmap} nthreads={threads} \
-            min-mac={params.min_mac} out={params.outprefix} 2>{log}
+            gt={input.vcf} \
+            map={input.gmap} \
+            nthreads={threads} \
+            min-mac={params.min_mac} \
+            min-seed={params.min_seed} \
+            min-output={params.min_output} \
+            min-extend={params.min_extend} \
+            min-markers={params.min_markers} \
+            max-gap={params.max_gap} \
+            out={params.outprefix} 2>{log}
         """
-
