@@ -99,7 +99,7 @@ def main():
     _, varcovs_all = moments.LD.Inference.remove_normalized_data(
         mv["means"], mv["varcovs"], normalization=NORM_IDX, num_pops=len(mv["pops"])
     )
-	if args.seed is not None:
+    if args.seed is not None:
         np.random.seed(args.seed)
     # Build one bootstrap replicate and use index 0
     boot_means_list = moments.LD.Parsing.get_bootstrap_sets(
