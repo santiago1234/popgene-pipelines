@@ -28,7 +28,9 @@ rule run_bootstrap_inference:
         input_dir = LD_STATS_REGIONS,
         method   = "lbfgsb",
         maxiter  = 20000,
-        verbose  = 200
+        verbose  = 200,
+        perturb  = 0.1,
+        seed     = lambda wc: int(wc.i)
     log: f"{BOOTDIR}/fit_params_boot_{{i}}.log"
     shell:
         r"""
@@ -42,7 +44,9 @@ rule run_bootstrap_inference:
           --output-csv {output.csv} \
           --method {params.method} \
           --maxiter {params.maxiter} \
-          --verbose {params.verbose} > {log} 2>&1 \
+          --verbose {params.verbose} \
+          --perturb {params.perturb} \
+          --seed {params.seed} > {log} 2>&1 \
         || (
           echo "[snakemake] bootstrap {wildcards.i} failed; writing placeholder CSV." >> {log}
           # Minimal CSV flagging the failure; summarize will drop this row.
