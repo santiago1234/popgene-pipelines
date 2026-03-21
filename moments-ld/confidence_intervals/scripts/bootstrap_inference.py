@@ -62,6 +62,8 @@ def main():
                         help="Optimization method (default: lbfgsb).")
     parser.add_argument("--perturb", type=float, default=0.0,
                         help="Scale of random perturbation of initial params (default: 0.0).")
+    parser.add_argument("--seed", type=int, default=None,
+                    help="Random seed for reproducible bootstrap resampling.")
     parser.add_argument("--maxiter", type=int, default=10000,
                         help="Max iterations for optimizer (default: 10000).")
     parser.add_argument("--verbose", type=int, default=200,
@@ -97,7 +99,8 @@ def main():
     _, varcovs_all = moments.LD.Inference.remove_normalized_data(
         mv["means"], mv["varcovs"], normalization=NORM_IDX, num_pops=len(mv["pops"])
     )
-
+	if args.seed is not None:
+        np.random.seed(args.seed)
     # Build one bootstrap replicate and use index 0
     boot_means_list = moments.LD.Parsing.get_bootstrap_sets(
         region_stats, num_bootstraps=1, normalization=NORM_IDX
