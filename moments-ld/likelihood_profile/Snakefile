@@ -1,0 +1,80 @@
+# === Load profile config ===
+SCRATCH         = config["SCRATCH"]
+RESDIR          = config["RESDIR"]
+LD_STATS        = config["ld_stats"]
+LD_STATS_REGIONS = config["ld_stats_regions"]
+N_POINTS        = int(config["N_POINTS"])
+PROFILES        = config["profiles"]
+
+# === Wildcards ===
+# profile_name : key in config["profiles"]
+# point        : 1-based index (1 = min_value, N_POINTS = max_value)
+
+PROFILE_NAMES = list(PROFILES.keys())
+POINTS        = list(range(1, N_POINTS + 1))
+
+print(PROFILE_NAMES)
+print(POINTS)
+
+# Dentro de una rule, para convertir point -> valor real
+import numpy as np
+
+def point_to_value(profile_name, point):
+    p = PROFILES[profile_name]
+    if p["scale"] == "log":
+        values = np.logspace(np.log10(p["min_value"]), np.log10(p["max_value"]), N_POINTS)
+    else:
+        values = np.linspace(p["min_value"], p["max_value"], N_POINTS)
+    return values[int(point) - 1]  # point es 1-based
+
+
+rule all:
+    input:
+        expand(
+            f"{SCRATCH}/{{profile}}/inference/point_{{point}}.csv",
+            profile=["maize_migration"],
+            point=list(range(1, N_POINTS + 1))
+        )
+
+
+rule patch_demes_graph:
+    input:
+        graph = lambda wc: PROFILES[wc.profile]["graph"]
+    output:
+        patched_graph = f"{SCRATCH}/{{profile}}/patched_graphs/graph_point_{{point}}.yaml"
+    params:
+        migration_idx = lambda wc: PROFILES[wc.profile]["migration_idx"],
+        rate_value    = lambda wc: point_to_value(wc.profile, int(wc.point))
+    shell:
+        """
+        python scripts/patch_migration.py \
+            {input.graph} \
+            {params.migration_idx} \
+            {params.rate_value} \
+            {output.patched_graph}
+        """
+
+
+rule profile_inference:
+    input:
+        ld_stats   = LD_STATS,
+        graph      = f"{SCRATCH}/{{profile}}/patched_graphs/graph_point_{{point}}.yaml",
+        parameters = lambda wc: PROFILES[wc.profile]["params"]
+    output:
+        model = f"{SCRATCH}/{{profile}}/inference/point_{{point}}.yaml",
+        csv   = f"{SCRATCH}/{{profile}}/inference/point_{{point}}.csv"
+    resources:
+        runtime = 69120
+    log:
+        f"{SCRATCH}/{{profile}}/inference/point_{{point}}.log"
+    shell:
+        """
+        python ../scripts/inference.py \
+            --demes-graph {input.graph} \
+            --params {input.parameters} \
+            --ld-stats {input.ld_stats} \
+            --output-model {output.model} \
+            --output-csv {output.csv} \
+            --method fmin \
+            --perturb 0.01 > {log} 2>&1
+        """
