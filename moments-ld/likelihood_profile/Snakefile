@@ -31,9 +31,8 @@ def point_to_value(profile_name, point):
 rule all:
     input:
         expand(
-            f"{SCRATCH}/{{profile}}/inference/point_{{point}}.csv",
-            profile=["maize_migration"],
-            point=list(range(1, N_POINTS + 1))
+            f"{RESDIR}/{{profile}}/profile_summary.csv",
+            profile=PROFILE_NAMES
         )
 
 
@@ -77,4 +76,29 @@ rule profile_inference:
             --output-csv {output.csv} \
             --method fmin \
             --perturb 0.01 > {log} 2>&1
+        """
+
+rule collect_profile:
+    input:
+        expand(
+            f"{SCRATCH}/{{profile}}/inference/point_{{point}}.csv",
+            point=list(range(1, N_POINTS + 1)),
+            allow_missing=True
+        )
+    output:
+        summary = f"{RESDIR}/{{profile}}/profile_summary.csv"
+    params:
+        p = lambda wc: PROFILES[wc.profile]
+    log:
+        f"{RESDIR}/{{profile}}/collect_profile.log"
+    shell:
+        """
+        python scripts/collect_profile.py \
+            --profile-name {wildcards.profile} \
+            --min-value {params.p[min_value]} \
+            --max-value {params.p[max_value]} \
+            --n-points {N_POINTS} \
+            --scale {params.p[scale]} \
+            --input-dir {SCRATCH}/{wildcards.profile}/inference/ \
+            --output {output.summary} > {log} 2>&1
         """
