@@ -44,6 +44,8 @@ rule chunks_mask:
         MASK
     output:
         f'{SCRATCH}/chunks/chunk_masked_{{i}}.bed'
+    resources:
+        mem_mb=8000
     shell:
         """
         bedtools intersect -a {input[0]} -b {input[1]} >{output}

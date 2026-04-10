@@ -5,10 +5,12 @@ rule make_sample_list:
         POPFILE
     output:
         f'{SCRATCH}/samples.txt'
+    log:
+        'logs/make_sample_list/make_sample_list.log'
     shell:
         '''
         tail -n +2 {input} |\
-            cut -f1 -d' ' >{output}
+            cut -f1 -d' ' >{output} 2>{log}
 
         '''
 
@@ -23,9 +25,18 @@ rule analysis_vcf:
         samples = f'{SCRATCH}/samples.txt'
     output:
         f'{SCRATCH}/vcfs/preprocessing/analysis_chr{{chrn}}.vcf.gz'
+    log:
+        'logs/analysis_vcf/analysis_vcf_chr{chrn}.log'
     shell:
         '''
-        bcftools view -c1 -m2 -M2 -v snps -S {input.samples} {input.vcf} -Oz -o {output}
+        TMP=/data/scratch/$SLURM_JOB_ID
+        mkdir -p $TMP
+
+        bcftools view -c1 -m2 -M2 -v snps \
+            -S {input.samples} {input.vcf} \
+            -Oz -o $TMP/out.vcf.gz 2>{log}
+
+        mv $TMP/out.vcf.gz {output}
         '''
 
 
@@ -37,12 +48,19 @@ rule remove_CpGs:
         vcf = f'{SCRATCH}/vcfs/preprocessing/analysis_nonCpG_chr{{chrn}}.vcf.gz',
         index = f'{SCRATCH}/vcfs/preprocessing/analysis_nonCpG_chr{{chrn}}.vcf.gz.tbi'
     log:
-        'logs/GpG_stats_chr{chrn}.log'
+        'logs/remove_CpGs/remove_CpGs_chr{chrn}.log'
     shell:
         '''
-        python scripts/removeCpGsites.py {input.vcf} {input.ref_genome} {output.vcf} {log}
+        TMP=/data/scratch/$SLURM_JOB_ID
+        mkdir -p $TMP
 
-        bcftools index {output.vcf} --tbi
+        python scripts/removeCpGsites.py {input.vcf} {input.ref_genome} \
+            $TMP/out.vcf.gz {log} 2>>{log}
+
+        bcftools index $TMP/out.vcf.gz --tbi 2>>{log}
+
+        mv $TMP/out.vcf.gz {output.vcf}
+        mv $TMP/out.vcf.gz.tbi {output.index}
         '''
 
 
@@ -52,11 +70,20 @@ rule merge_vcfs:
     output:
         f'{SCRATCH}/vcfs/preprocessing/analysis_nonCpG-all.vcf.gz',
         f'{SCRATCH}/vcfs/preprocessing/analysis_nonCpG-all.vcf.gz.tbi',
+    log:
+        'logs/merge_vcfs/merge_vcfs.log'
     shell:
         '''
-        bcftools concat {input} -Oz -o {output[0]}
-        bcftools index {output[0]} --tbi
+        TMP=/data/scratch/$SLURM_JOB_ID
+        mkdir -p $TMP
+
+        bcftools concat {input} -Oz -o $TMP/out.vcf.gz 2>{log}
+        bcftools index $TMP/out.vcf.gz --tbi 2>>{log}
+
+        mv $TMP/out.vcf.gz {output[0]}
+        mv $TMP/out.vcf.gz.tbi {output[1]}
         '''
+
 
 rule vcf_by_chunk:
     """
@@ -68,10 +95,21 @@ rule vcf_by_chunk:
         vcf = f'{SCRATCH}/vcfs/preprocessing/analysis_nonCpG-all.vcf.gz'
     output:
         f'{SCRATCH}/vcfs/clean/chunk_{{i}}.vcf.gz'
+    log:
+        'logs/vcf_by_chunk/vcf_by_chunk_{i}.log'
+    resources:
+        mem_mb = 10000
     shell:
         '''
-        bcftools view -R {input.chunk} {input.vcf} -Oz -o {output}
+        TMP=/data/scratch/$SLURM_JOB_ID
+        mkdir -p $TMP
+
+        bcftools view -R {input.chunk} {input.vcf} \
+            -Oz -o $TMP/out.vcf.gz 2>{log}
+
+        mv $TMP/out.vcf.gz {output}
         '''
+
 
 rule sfs_chunk:
     """
@@ -82,9 +120,18 @@ rule sfs_chunk:
         popfile = POPFILE
     output:
         f'{SCRATCH}/sfs/chunk_{{i}}.pkl'
+    log:
+        'logs/sfs_chunk/sfs_chunk_{i}.log'
+    resources:
+        mem_mb = 10000
     shell:
         '''
-        python scripts/jointSFS.py {input.vcf} {input.popfile} {output}
+        TMP=/data/scratch/$SLURM_JOB_ID
+        mkdir -p $TMP
+
+        python scripts/jointSFS.py {input.vcf} {input.popfile} $TMP/out.pkl &>{log}
+
+        mv $TMP/out.pkl {output}
         '''
 
 
@@ -96,9 +143,11 @@ rule sfs_genome:
         expand(f'{SCRATCH}/' + 'sfs/chunk_{i}.pkl', i=CHUNKS)
     output:
         f'{SCRATCH}/sfs_whole_genome.pkl'
+    log:
+        'logs/sfs_genome/sfs_genome.log'
+    resources:
+        mem_mb = 100000
     shell:
         '''
-        python scripts/combine_sfs.py {output} {input}
+        python scripts/combine_sfs.py {output} {input} &>{log}
         '''
-
-

@@ -1,5 +1,3 @@
-configfile: "config.yaml"
-
 VCF = config['vcf']
 POPFILE = config['popfile']
 SCRATCH = config['scratch']

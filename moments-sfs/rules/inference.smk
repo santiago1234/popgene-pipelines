@@ -1,4 +1,4 @@
-N_runs = list(range(1, 21))
+N_runs = list(range(1, 2))
 
 rule run_inference:
     input:
