@@ -11,6 +11,9 @@ rule run_inference:
         csv = f"{SCRATCH}/inference/{{model}}_run{{runid}}.csv"
     log:
         f"{SCRATCH}/inference/{{model}}_run{{runid}}.log"
+    resources:
+        runtime=2880,
+        mem_mb=10000
     shell:
         """
         python scripts/inference.py \
