@@ -1,0 +1,109 @@
+SFS_FILE = config['sfs_file']
+ML_FILE  = config['ml_file']
+SCRATCH  = config['SCRATCH']
+RESDIR   = config['RESDIR']
+N_RUNS   = config['N_RUNS']
+TOP_K    = config['TOP_K']
+
+wildcard_constraints:
+    rank   = r"\d+",
+    runid  = r"\d+"
+
+# ---------------------------------------------------------------------------
+rule all:
+    input:
+        expand(
+            f"{RESDIR}/{{model}}_top{{rank}}.csv",
+            model=config["models"].keys(),
+            rank=range(1, TOP_K + 1)
+        )
+
+# ---------------------------------------------------------------------------
+# Stage 1 – broad parameter-space exploration (N_RUNS per model)
+# ---------------------------------------------------------------------------
+rule explore_parameters:
+    input:
+        sfs        = SFS_FILE,
+        ml         = ML_FILE,
+        graph      = lambda wc: config["models"][wc.model]["graph"],
+        parameters = lambda wc: config["models"][wc.model]["params"]
+    output:
+        model = f"{SCRATCH}/explore/{{model}}_run{{runid}}.yaml",
+        csv   = f"{SCRATCH}/explore/{{model}}_run{{runid}}.csv"
+    resources:
+        runtime=2880,
+        mem_mb=5000
+    log:
+        f"{SCRATCH}/explore/{{model}}_run{{runid}}.log"
+    shell:
+        """
+        python ../scripts/inference.py \
+            --model      {input.graph}      \
+            --parameters {input.parameters} \
+            --ml-file    {input.ml}         \
+            --sfs-file   {input.sfs}        \
+            --output-model {output.model}   \
+            --output-csv   {output.csv}     \
+            --method fmin                   \
+            --perturb 0.7                   \
+            > {log} 2>&1
+        """
+
+# ---------------------------------------------------------------------------
+# Stage 2 – select TOP_K best runs as starting points for fine-tuning
+# ---------------------------------------------------------------------------
+rule select_best_inferences:
+    input:
+        csvs  = expand(f"{SCRATCH}/explore/{{{{model}}}}_run{{runid}}.csv",  runid=range(N_RUNS)),
+        yamls = expand(f"{SCRATCH}/explore/{{{{model}}}}_run{{runid}}.yaml", runid=range(N_RUNS))
+    output:
+        top_models = expand(
+            f"{SCRATCH}/fine_tune/{{{{model}}}}_top{{rank}}.yaml",
+            rank=range(1, TOP_K + 1)
+        )
+    resources:
+        runtime=2880,
+        mem_mb=5000
+    params:
+        top_k    = TOP_K,
+        top_file = lambda wc: f"tmp/{wc.model}.txt"
+    shell:
+        """
+        mkdir -p tmp
+        python ../../moments-ld/fine_tune/scripts/get_top_k_models.py {input.csvs} {params.top_k} > {params.top_file}
+        paste {params.top_file} <(seq 1 {params.top_k}) | while read file rank; do
+            yaml_file=$(echo "$file" | sed 's/\\.csv$/.yaml/')
+            cp "$yaml_file" {SCRATCH}/fine_tune/{wildcards.model}_top${{rank}}.yaml
+        done
+        """
+
+# ---------------------------------------------------------------------------
+# Stage 3 – fine-tune each TOP_K starting point (lbfgsb, no perturbation)
+# ---------------------------------------------------------------------------
+rule fine_tune_replicates:
+    input:
+        graph      = f"{SCRATCH}/fine_tune/{{model}}_top{{rank}}.yaml",
+        sfs        = SFS_FILE,
+        ml         = ML_FILE,
+        parameters = lambda wc: config["models"][wc.model]["params"]
+    output:
+        model = f"{RESDIR}/{{model}}_top{{rank}}.yaml",
+        csv   = f"{RESDIR}/{{model}}_top{{rank}}.csv"
+    resources:
+        runtime=2880,
+        mem_mb=5000
+    log:
+        f"{RESDIR}/fine_tune/{{model}}_top{{rank}}.log"
+    shell:
+        """
+        python ../scripts/inference.py \
+            --model      {input.graph}      \
+            --parameters {input.parameters} \
+            --ml-file    {input.ml}         \
+            --sfs-file   {input.sfs}        \
+            --output-model {output.model}   \
+            --output-csv   {output.csv}     \
+            --method lbfgsb                 \
+            --perturb 0.01                   \
+            > {log} 2>&1
+        """

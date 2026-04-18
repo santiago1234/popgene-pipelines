@@ -1,0 +1,29 @@
+# --- Input data (outputs from the upstream SFS pipeline) ---
+sfs_file: '/data/tmp/smedina/260409-SFS-maize-mig/loja/sfs_whole_genome.pkl'
+ml_file:  '/mnt/home_users/smedina/pipelines/moments-sfs/data/accessory/data/mL-whole-genome.txt'   # <-- update with actual path
+
+# --- Directories ---
+SCRATCH: '/data/tmp/smedina/260409-SFS-maize-mig/loja'
+RESDIR:  '/mnt/home_users/smedina/treesdemography/inference-moments-ld/models/260406-SFS/loja/results/optimization'
+
+# --- Run settings ---
+N_RUNS: 5   # broad exploration runs per model
+TOP_K:  2     # top runs passed to fine-tuning stage
+
+# --- Models to test (add / comment variants freely) ---
+models:
+  S0:
+    graph:  '/mnt/home_users/smedina/treesdemography/inference-moments-ld/models/260406-SFS/loja/demes/model_S0.yaml'
+    params: '/mnt/home_users/smedina/treesdemography/inference-moments-ld/models/260406-SFS/loja/demes/params_S0.yaml'
+  S1:
+    graph:  '/mnt/home_users/smedina/treesdemography/inference-moments-ld/models/260406-SFS/loja/demes/model_S1.yaml'
+    params: '/mnt/home_users/smedina/treesdemography/inference-moments-ld/models/260406-SFS/loja/demes/params_S1.yaml'
+  S2:
+    graph:  '/mnt/home_users/smedina/treesdemography/inference-moments-ld/models/260406-SFS/loja/demes/model_S2.yaml'
+    params: '/mnt/home_users/smedina/treesdemography/inference-moments-ld/models/260406-SFS/loja/demes/params_S2.yaml'
+  # S3a:
+  #   graph:  '/path/to/model_S3a.yaml'
+  #   params: '/path/to/params_S3a.yaml'
+  # S3b:
+  #   graph:  '/path/to/model_S3b.yaml'
+  #   params: '/path/to/params_S3b.yaml'
