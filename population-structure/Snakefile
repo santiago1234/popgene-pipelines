@@ -18,9 +18,12 @@ USEMASK = config['usemask']
 Ks_range = config["Ks"]  # E.g., "5-13"
 Ks = list(range(int(Ks_range.split("-")[0]), int(Ks_range.split("-")[1]) + 1))
 
+SNPFRAC = config.get("snp_frac", 0.1)   # ej. 0.1 para 10%, None = todos
+SNPSEED = config.get("snp_seed", 42)
 
 include: "rules/pca_umap.smk"
 include: "rules/admixture.smk"
+	
 
 rule all_decomposition:
     input:
@@ -39,26 +42,45 @@ rule all_pca:
     input:
         f"{RESDIR}/pca.csv"
 
+rule sample_snps:
+    input:
+        vcf = VCF
+    output:
+        all_pos  = temp(f"{SCRATCH}/vcfs/allpos_chr{{chrn}}.txt"),   # temporal
+        snplist  = f"{SCRATCH}/vcfs/snplist_chr{{chrn}}.txt"         # el que usa preprocc
+    params:
+        frac = SNPFRAC if SNPFRAC else 1.0,
+        seed = SNPSEED
+    shell:
+        """
+        bcftools query -f '%CHROM\t%POS\n' {input.vcf} > {output.all_pos}
+
+        awk -v seed={params.seed} -v frac={params.frac} \
+            'BEGIN{{srand(seed)}} rand() < frac {{print}}' \
+            {output.all_pos} > {output.snplist}
+        """
+
 rule preprocc_vcf:
     input:
         vcf = VCF,
         mask = MASK,
-        samples = SAMPLES
+        samples = SAMPLES,
+        snplist = f"{SCRATCH}/vcfs/snplist_chr{{chrn}}.txt"
     output:
         f"{SCRATCH}/vcfs/preprocc_chr{{chrn}}.vcf.gz",
         f"{SCRATCH}/vcfs/preprocc_chr{{chrn}}.vcf.gz.tbi"
     params:
         MAC = MAC,
         LD = LD,
-        mask_option=f"-R {MASK}" if USEMASK else ""  # Directly create the string based on USEMASK
+        mask_option = f"-R {MASK}" if USEMASK else ""
     shell:
         """
-        bcftools view {params.mask_option} -c{params.MAC} --force-samples -S {input.samples} {input.vcf} |\
+        bcftools view {params.mask_option} -c{params.MAC} \
+            --force-samples -S {input.samples} \
+            -T {input.snplist} -m2 -M2 -v snps {input.vcf} |\
             bcftools +prune -m {params.LD} -f MAX_R2 -Oz -o {output[0]}
-
         bcftools index {output[0]} --tbi
         """
-
 
 rule concat_vcf:
     """
