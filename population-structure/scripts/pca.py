@@ -41,6 +41,13 @@ gn = gf.to_n_alt()
 n_components = 20
 coords, model = allel.randomized_pca(gn, n_components=n_components, scaler="patterson")
 
+# Print explained variance ratio
+print("\n=== Varianza explicada por componente ===")
+cumsum_var = 0
+for i, var in enumerate(model.explained_variance_ratio_, 1):
+    cumsum_var += var
+    print(f"PC_{i}: {var*100:.2f}% (acumulada: {cumsum_var*100:.2f}%)")
+
 # put the results in pandas data frame
 
 colnames = [f"PC_{x+1}" for x in range(n_components)]
