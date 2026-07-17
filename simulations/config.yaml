@@ -1,0 +1,49 @@
+output_dir: results
+
+sample_map: data/sample_map.txt
+
+tree_sequences: data/chr{chrn}.{rep}.tsz
+
+accessible_mask: data/chr{chrn}.inaccessible.p
+
+rccr:
+  populations:
+    - NahuaWest
+    - Loja
+
+gnn:
+  query_population: NahuaWest
+
+  panel:
+    - NahuaWest
+    - Loja
+    - Mixe
+    - European
+
+analysis:
+  years_ago: 9000
+  generation_time: 29        # must match the demes model's generation_time
+  n_bootstrap: 10
+  seed: 1
+
+simulation:
+  demes_model: data/Best_Hosler.yaml
+  n_sim_reps: 10              # simulation replicates per rate, for the gnn distribution under that scenario, 100 is a good default
+  sequence_length: 248956422   # chr1 (grch38), the longest human chromosome
+  recombination_rate: 1.0e-8
+
+  migration_edge:              # the migration edge to manipulate across scenarios
+    source: Loja
+    dest: NahuaWest
+    start_time: 1200
+    end_time: 500
+
+  migration_rates:
+    min_rate: 0
+    max_rate: 0.003
+    n_points: 3                # linearly spaced grid, includes both endpoints
+
+observed:
+  #chromosomes: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22]
+  chromosomes: [22]
+  n_reps: 5   # use chain replicates 1..n_reps; bump to 100 later on the server

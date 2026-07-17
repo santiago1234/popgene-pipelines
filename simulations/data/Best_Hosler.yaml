@@ -1,0 +1,137 @@
+description: 'Demographic model representing three major Indigenous ancestries in
+  ancient Mexico: northern ancestry (Tarahumara), central Mesoamerican ancestry (Mixe),
+  and southeastern Mayan ancestry (Tzotzil). Mixe represents the ancestral Native
+  American population, with a constant size during an early epoch. Tarahumara and
+  Tzotzil split from Mixe around 8000 years ago. The model also includes a European
+  population and recent admixture pulses into each Indigenous group, reflecting colonial
+  contact approximately 400 years ago.
+
+  '
+time_units: years
+generation_time: 29
+demes:
+- name: ancestral
+  description: Ancestral population (parameters from doi.org/10.1101/2023.03.06.531060)
+  epochs:
+  - {end_time: 483457, start_size: 4951.938446914556}
+  - {end_time: 88347, start_size: 10641.210969216469}
+  - {end_time: 55000, start_size: 1228.6634764795633}
+- name: Neanderthal
+  description: Neanderthal population
+  start_time: 600000
+  ancestors: [ancestral]
+  epochs:
+  - {end_time: 55000, start_size: 1500}
+- name: European
+  description: European population
+  ancestors: [ancestral]
+  epochs:
+  - {end_time: 0, start_size: 6001.639249716051}
+- name: CHB
+  description: Han Chinese
+  ancestors: [ancestral]
+  epochs:
+  - {end_time: 0, start_size: 5382.556497323075}
+- name: aNAT
+  description: Ancestral Native American population
+  start_time: 22000
+  ancestors: [CHB, European]
+  proportions: [0.75, 0.25]
+  epochs:
+  - {end_time: 17000, start_size: 151.4471950027188}
+- name: SNA
+  description: Ancestral Southern Native American
+  ancestors: [aNAT]
+  epochs:
+  - {end_time: 14000, start_size: 9999.742235923182}
+- name: NNA
+  description: Ancestral Northen Native American
+  ancestors: [aNAT]
+  epochs:
+  - {end_time: 14000, start_size: 3000}
+- name: Mixe
+  description: Represents central Mesoamerican ancestry and ancestral to South American
+    groups
+  start_time: 14000
+  ancestors: [SNA, NNA]
+  proportions: [0.7181123364868435, 0.28188766351315653]
+  epochs:
+  - {end_time: 0, start_size: 2647.2676408849925}
+- name: Tarahumara
+  description: Represents northern Indigenous ancestry in Mexico
+  start_time: 12199.843882822894
+  ancestors: [Mixe]
+  epochs:
+  - {end_time: 0, start_size: 3405.1968612934343}
+- name: Tzotzil
+  description: Represents Mayan ancestry in Mexico
+  start_time: 7894.782034663469
+  ancestors: [Mixe]
+  epochs:
+  - {end_time: 0, start_size: 6572.050845537185}
+- name: NahuaWest
+  description: West Mexican Nahua ancestry
+  start_time: 11051.500630442217
+  ancestors: [Tarahumara]
+  epochs:
+  - {end_time: 0, start_size: 21466.963477917117}
+- name: Loja
+  description: South American lineage
+  start_time: 9500
+  ancestors: [Mixe]
+  epochs:
+  - {end_time: 500, start_size: 29999.993430218623}
+  - {end_time: 0, start_size: 326.6029410285722}
+migrations:
+- demes: [CHB, European]
+  rate: 3.18128281077054e-07
+- demes: [aNAT, European]
+  rate: 0.003037088233765826
+  end_time: 18000
+- demes: [aNAT, CHB]
+  rate: 0.005262688492867025
+- demes: [Mixe, Tarahumara]
+  rate: 0.004037672224555245
+  end_time: 8000
+- demes: [Mixe, Tarahumara]
+  rate: 7.796987943750021e-06
+  start_time: 8000
+  end_time: 2000
+- demes: [Tarahumara, Tzotzil]
+  rate: 0.0001
+  start_time: 6400
+  end_time: 2000
+- {source: Mixe, dest: Tzotzil, end_time: 2000, rate: 0.00018999199156361662}
+- {source: Tzotzil, dest: Mixe, end_time: 2000, rate: 0.0003149560765372825}
+- {source: Mixe, dest: NahuaWest, end_time: 500, rate: 0.0002993140584124484}
+- {source: Mixe, dest: Loja, end_time: 6100, rate: 0.001}
+- {source: Mixe, dest: Loja, start_time: 6000, end_time: 4000, rate: 0.004462774888377009}
+- {source: NahuaWest, dest: Loja, start_time: 1200, end_time: 500, rate: 1.5215478355614138e-06}
+
+- {source: Loja, dest: NahuaWest, start_time: 1200, end_time: 500, rate: 0.003}
+
+pulses:
+- sources: [Neanderthal]
+  dest: ancestral
+  time: 60000
+  proportions: [0.02]
+- sources: [European]
+  dest: Mixe
+  time: 400
+  proportions: [0.004]
+- sources: [European]
+  dest: Tarahumara
+  time: 400
+  proportions: [0.02]
+- sources: [European]
+  dest: Tzotzil
+  time: 400
+  proportions: [0.008]
+- sources: [European]
+  dest: NahuaWest
+  time: 400
+  proportions: [0.054]
+- sources: [European]
+  dest: Loja
+  time: 400
+  proportions: [0.0387]

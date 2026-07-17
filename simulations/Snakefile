@@ -1,0 +1,213 @@
+configfile: "config.yaml"
+
+from simutils.migration_scenarios import migration_rates_grid
+
+RATES = migration_rates_grid(**config["simulation"]["migration_rates"])
+
+# extrar la informacion del config como variables para que sea mas legible
+RESDIR = config["output_dir"]
+MODEL = config["simulation"]["demes_model"]
+N_SIM_REPS = config["simulation"]["n_sim_reps"]
+PANEL = config["gnn"]["panel"]
+QUERY_POPULATION = config["gnn"]["query_population"]
+SEQUENCE_LENGTH = config["simulation"]["sequence_length"]
+RECOMBINATION_RATE = config["simulation"]["recombination_rate"]
+
+# same time window and bootstrap settings used for observed and
+# simulated data, so both sides are directly comparable
+DECAPITATE_AT = config["analysis"]["years_ago"] / config["analysis"]["generation_time"]
+N_BOOTSTRAP = config["analysis"]["n_bootstrap"]
+ANALYSIS_SEED = config["analysis"]["seed"]
+
+# observed-data wildcards: explicit chromosome list + rep count (same
+# range-from-count trick as n_sim_reps/n_points)
+CHROMS = config["observed"]["chromosomes"]
+REPS = list(range(1, config["observed"]["n_reps"] + 1))
+
+wildcard_constraints:
+    rate_idx=r"\d+",
+    sim_rep=r"\d+",
+    chrn=r"\d+",
+    rep=r"\d+",
+
+
+rule all:
+    input:
+        f"{RESDIR}/models/rate_manifest.tsv",
+        expand(
+            f"{RESDIR}/gnn/simulated/rate_{{rate_idx}}.sim_{{sim_rep}}.tsv",
+            rate_idx=range(len(RATES)),
+            sim_rep=range(N_SIM_REPS),
+        ),
+        expand(
+            f"{RESDIR}/gnn/observed/chr{{chrn}}.{{rep}}.tsv",
+            chrn=CHROMS,
+            rep=REPS,
+        ),
+        expand(
+            f"{RESDIR}/gnn/observed/combined.rep{{rep}}.tsv",
+            rep=REPS,
+        ),
+
+
+rule rate_manifest:
+    """
+    Small lookup table mapping rate_idx -> the actual migration rate
+    value, so downstream results can be joined back to a readable
+    rate instead of just the wildcard index.
+    """
+    output:
+        manifest=f"{RESDIR}/models/rate_manifest.tsv",
+    params:
+        migration_rates=config["simulation"]["migration_rates"],
+    shell:
+        """
+        python scripts/generate_rate_manifest.py \
+            --min-rate {params.migration_rates[min_rate]} \
+            --max-rate {params.migration_rates[max_rate]} \
+            --n-points {params.migration_rates[n_points]} \
+            --output {output.manifest}
+        """
+
+
+rule simulation_grid:
+    """
+    Write one modified demes model per migration rate in the grid
+    (config['simulation']['migration_rates']), with the target
+    migration edge (config['simulation']['migration_edge']) set to
+    RATES[rate_idx]. Everything else in the model is untouched.
+    """
+    input:
+        demes_model=MODEL,
+    output:
+        model=f"{RESDIR}/models/rate_{{rate_idx}}.yaml",
+    params:
+        edge=config["simulation"]["migration_edge"],
+        rate=lambda wildcards: RATES[int(wildcards.rate_idx)],
+    shell:
+        """
+        python scripts/generate_migration_model.py \
+            --demes-model {input.demes_model} \
+            --source {params.edge[source]} \
+            --dest {params.edge[dest]} \
+            --start-time {params.edge[start_time]} \
+            --end-time {params.edge[end_time]} \
+            --rate {params.rate} \
+            --output {output.model}
+        """
+
+
+rule simulate:
+    """
+    Simulate one tree sequence replicate under a given migration rate
+    scenario (rate_idx), matching real sample sizes. sim_rep is the
+    simulation replicate index -- it also seeds the RNG, so each
+    replicate is an independent draw from the same demography, giving
+    a distribution of the statistic under that scenario (as opposed
+    to rep, which indexes MCMC replicates on the real-data side).
+    """
+    input:
+        demes_model=f"{RESDIR}/models/rate_{{rate_idx}}.yaml",
+        sample_map=config["sample_map"],
+    output:
+        ts=f"{RESDIR}/simulations/rate_{{rate_idx}}.sim_{{sim_rep}}.tsz",
+    params:
+        populations=PANEL,
+        sequence_length=SEQUENCE_LENGTH,
+        recombination_rate=RECOMBINATION_RATE,
+        seed=lambda wildcards: int(wildcards.sim_rep) + 1,  # msprime requires seed >= 1
+    shell:
+        """
+        python scripts/simulate_tree_sequence.py \
+            --demes-model {input.demes_model} \
+            --sample-map {input.sample_map} \
+            --populations {params.populations} \
+            --sequence-length {params.sequence_length} \
+            --recombination-rate {params.recombination_rate} \
+            --seed {params.seed} \
+            --output {output.ts}
+        """
+
+
+rule compute_gnn_simulated:
+    """
+    Compute bootstrap GNN on one simulated tree sequence replicate
+    (rate_idx, sim_rep). Population membership comes directly from
+    the demes model used to simulate it -- no sample_map, no
+    accessibility mask (simulated data has neither).
+    """
+    input:
+        tree_sequence=f"{RESDIR}/simulations/rate_{{rate_idx}}.sim_{{sim_rep}}.tsz",
+        demes_model=f"{RESDIR}/models/rate_{{rate_idx}}.yaml",
+    output:
+        gnn=f"{RESDIR}/gnn/simulated/rate_{{rate_idx}}.sim_{{sim_rep}}.tsv",
+    params:
+        populations=PANEL,
+        query_population=QUERY_POPULATION,
+        decapitate_at=DECAPITATE_AT,
+        n_bootstrap=N_BOOTSTRAP,
+        seed=ANALYSIS_SEED,
+    shell:
+        """
+        python scripts/compute_gnn.py \
+            --tree-sequence {input.tree_sequence} \
+            --demes-model {input.demes_model} \
+            --populations {params.populations} \
+            --query-population {params.query_population} \
+            --decapitate-at {params.decapitate_at} \
+            --n-bootstrap {params.n_bootstrap} \
+            --seed {params.seed} \
+            --output {output.gnn}
+        """
+
+
+rule compute_gnn_observed:
+    """
+    Compute bootstrap GNN on one observed (SINGER-inferred) tree
+    sequence: chromosome chrn, MCMC chain replicate rep. Population
+    membership comes from sample_map + ts individual metadata, and
+    the accessibility mask is applied (real data only).
+    """
+    input:
+        tree_sequence=config["tree_sequences"],
+        accessible_mask=config["accessible_mask"],
+        sample_map=config["sample_map"],
+    output:
+        gnn=f"{RESDIR}/gnn/observed/chr{{chrn}}.{{rep}}.tsv",
+    params:
+        populations=PANEL,
+        query_population=QUERY_POPULATION,
+        decapitate_at=DECAPITATE_AT,
+        n_bootstrap=N_BOOTSTRAP,
+        seed=ANALYSIS_SEED,
+    shell:
+        """
+        python scripts/compute_gnn.py \
+            --tree-sequence {input.tree_sequence} \
+            --accessible-mask {input.accessible_mask} \
+            --sample-map {input.sample_map} \
+            --populations {params.populations} \
+            --query-population {params.query_population} \
+            --decapitate-at {params.decapitate_at} \
+            --n-bootstrap {params.n_bootstrap} \
+            --seed {params.seed} \
+            --output {output.gnn}
+        """
+
+
+rule combine_chromosomes_gnn:
+    """
+    Combine per-chromosome GNN results (all chromosomes in
+    config['observed']['chromosomes']) for one MCMC replicate into a
+    single population-level, sequence-length-weighted result.
+    """
+    input:
+        expand(f"{RESDIR}/gnn/observed/chr{{chrn}}.{{{{rep}}}}.tsv", chrn=CHROMS),
+    output:
+        combined=f"{RESDIR}/gnn/observed/combined.rep{{rep}}.tsv",
+    shell:
+        """
+        python scripts/combine_chromosomes_gnn.py \
+            --inputs {input} \
+            --output {output.combined}
+        """
