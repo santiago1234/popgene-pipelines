@@ -5,77 +5,30 @@
 # so you can read off which migration rate is compatible with what
 # was actually observed.
 #
-# - Points: one per simulated replicate (rate_idx x sim_rep), GNN
-#   averaged across query nodes.
-# - Band: range (min-max) across observed MCMC replicates
-#   (results/gnn/observed/combined.rep*.tsv), plus a dashed line at
-#   the observed mean.
-# - Faceted by reference population, since GNN gives one proportion
-#   per panel population.
+# Reads the two already-consolidated, population-level tables
+# produced by scripts/consolidate_gnn.py (via the
+# consolidate_gnn_simulated / consolidate_gnn_observed Snakemake
+# rules):
+#   - simulated_combined.tsv: reference_population, proportion,
+#     rate_idx, sim_rep, rate
+#   - observed_combined.tsv: reference_population, proportion, rep
+#
+# - Points: one per simulated replicate (rate_idx x sim_rep).
+# - Band: range (min-max) across observed MCMC replicates, plus a
+#   dashed line at the observed mean.
+# - Faceted by reference population, shared y-axis across panels.
 
 library(tidyverse)
 
 # ---- config ----
-sim_gnn_dir <- "results/gnn/simulated"
-obs_gnn_dir <- "results/gnn/observed"
-rate_manifest_path <- "results/models/rate_manifest.tsv"
+simulated_path <- "results/gnn/simulated_combined.tsv"
+observed_path <- "results/gnn/observed_combined.tsv"
 output_path <- "results/plots/gnn_vs_migration_rate.png"
 
-# ---- parse rate_idx / sim_rep from filenames like "rate_0.sim_1.tsv" ----
-parse_sim_filename <- function(path) {
-  fname <- basename(path)
-  m <- str_match(fname, "rate_(\\d+)\\.sim_(\\d+)\\.tsv")
-  tibble(rate_idx = as.integer(m[, 2]), sim_rep = as.integer(m[, 3]))
-}
+# ==== load ====
 
-# ---- parse rep from filenames like "combined.rep3.tsv" ----
-parse_obs_filename <- function(path) {
-  fname <- basename(path)
-  m <- str_match(fname, "combined\\.rep(\\d+)\\.tsv")
-  tibble(rep = as.integer(m[, 2]))
-}
-
-# ==== simulated side ====
-
-sim_files <- list.files(
-  sim_gnn_dir, pattern = "^rate_\\d+\\.sim_\\d+\\.tsv$", full.names = TRUE
-)
-stopifnot("No simulated GNN result files found" = length(sim_files) > 0)
-
-sim_data <- map_dfr(sim_files, function(path) {
-  read_tsv(path, show_col_types = FALSE) |>
-    mutate(!!!parse_sim_filename(path))
-})
-
-id_cols <- c("node", "sequence_length", "rate_idx", "sim_rep")
-population_cols <- setdiff(names(sim_data), id_cols)
-
-sim_long <- sim_data |>
-  pivot_longer(
-    cols = all_of(population_cols),
-    names_to = "reference_population",
-    values_to = "proportion"
-  )
-
-# one point per simulation: average proportion across query nodes
-sim_summary <- sim_long |>
-  group_by(rate_idx, sim_rep, reference_population) |>
-  summarize(mean_proportion = mean(proportion), .groups = "drop")
-
-rate_manifest <- read_tsv(rate_manifest_path, show_col_types = FALSE)
-sim_summary <- sim_summary |> left_join(rate_manifest, by = "rate_idx")
-
-# ==== observed side ====
-
-obs_files <- list.files(
-  obs_gnn_dir, pattern = "^combined\\.rep\\d+\\.tsv$", full.names = TRUE
-)
-stopifnot("No observed combined GNN result files found" = length(obs_files) > 0)
-
-obs_data <- map_dfr(obs_files, function(path) {
-  read_tsv(path, show_col_types = FALSE) |>
-    mutate(!!!parse_obs_filename(path))
-})
+sim_summary <- read_tsv(simulated_path, show_col_types = FALSE)
+obs_data <- read_tsv(observed_path, show_col_types = FALSE)
 
 # range + mean across MCMC replicates, per reference population
 obs_summary <- obs_data |>
@@ -92,7 +45,7 @@ obs_summary <- obs_data |>
 rate_range <- max(sim_summary$rate) - min(sim_summary$rate)
 jitter_width <- if (rate_range > 0) rate_range * 0.02 else 0.0001
 
-p <- ggplot(sim_summary, aes(x = rate, y = mean_proportion)) +
+p <- ggplot(sim_summary, aes(x = rate, y = proportion)) +
   geom_rect(
     data = obs_summary,
     aes(ymin = obs_min, ymax = obs_max),

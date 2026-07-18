@@ -49,6 +49,8 @@ rule all:
             f"{RESDIR}/gnn/observed/combined.rep{{rep}}.tsv",
             rep=REPS,
         ),
+        f"{RESDIR}/gnn/simulated_combined.tsv",
+        f"{RESDIR}/gnn/observed_combined.tsv",
 
 
 rule rate_manifest:
@@ -212,5 +214,57 @@ rule combine_chromosomes_gnn:
         """
         python scripts/combine_chromosomes_gnn.py \
             --inputs {input} \
+            --output {output.combined}
+        """
+
+
+rule consolidate_gnn_simulated:
+    """
+    Consolidate all per-(rate_idx, sim_rep) simulated GNN results
+    into one tidy, population-level table (columns:
+    reference_population, proportion, rate_idx, sim_rep, rate).
+    """
+    input:
+        results=expand(
+            f"{RESDIR}/gnn/simulated/rate_{{rate_idx}}.sim_{{sim_rep}}.tsv",
+            rate_idx=range(len(RATES)),
+            sim_rep=range(N_SIM_REPS),
+        ),
+        rate_manifest=f"{RESDIR}/models/rate_manifest.tsv",
+    output:
+        combined=f"{RESDIR}/gnn/simulated_combined.tsv",
+    params:
+        filename_regex=r"rate_(?P<rate_idx>\d+)\.sim_(?P<sim_rep>\d+)\.tsv",
+    shell:
+        """
+        python scripts/consolidate_gnn.py \
+            --inputs {input.results} \
+            --filename-regex '{params.filename_regex}' \
+            --rate-manifest {input.rate_manifest} \
+            --output {output.combined}
+        """
+
+
+rule consolidate_gnn_observed:
+    """
+    Consolidate all per-rep, already chromosome-combined observed GNN
+    results into one tidy table (columns: reference_population,
+    proportion, rep).
+    """
+    input:
+        expand(
+            f"{RESDIR}/gnn/observed/combined.rep{{rep}}.tsv",
+            rep=REPS,
+        ),
+    output:
+        combined=f"{RESDIR}/gnn/observed_combined.tsv",
+    priority: 100  # make sure this runs after the tree sequence is inferred
+    params:
+        filename_regex=r"combined\.rep(?P<rep>\d+)\.tsv",
+    shell:
+        """
+        python scripts/consolidate_gnn.py \
+            --inputs {input} \
+            --filename-regex '{params.filename_regex}' \
             --output {output.combined}
         """
