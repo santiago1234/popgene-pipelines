@@ -108,7 +108,7 @@ p <- ggplot(sim_summary, aes(x = rate, y = mean_proportion)) +
   geom_jitter(width = jitter_width, height = 0, alpha = 0.5, size = 2) +
   stat_summary(fun = mean, geom = "line", color = "firebrick", linewidth = 0.8) +
   stat_summary(fun = mean, geom = "point", color = "firebrick", size = 3) +
-  facet_wrap(~ reference_population, scales = "free_y") +
+  facet_wrap(~ reference_population) +
   labs(
     x = "Migration rate (Loja -> NahuaWest)",
     y = "Mean GNN proportion (per simulation, averaged across query nodes)",

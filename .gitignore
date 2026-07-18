@@ -10,6 +10,8 @@ default.profraw
 # Ignore data files
 *.placeholder
 *.pkl
+*.p
+*.tsz
 *.bed
 *.rds
 *.DS_Store

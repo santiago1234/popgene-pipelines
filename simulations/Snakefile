@@ -22,7 +22,8 @@ ANALYSIS_SEED = config["analysis"]["seed"]
 # observed-data wildcards: explicit chromosome list + rep count (same
 # range-from-count trick as n_sim_reps/n_points)
 CHROMS = config["observed"]["chromosomes"]
-REPS = list(range(1, config["observed"]["n_reps"] + 1))
+REPS = config["observed"]["reps"]
+
 
 wildcard_constraints:
     rate_idx=r"\d+",
@@ -174,6 +175,7 @@ rule compute_gnn_observed:
         sample_map=config["sample_map"],
     output:
         gnn=f"{RESDIR}/gnn/observed/chr{{chrn}}.{{rep}}.tsv",
+    priority: 100  # make sure this runs after the tree sequence is inferred
     params:
         populations=PANEL,
         query_population=QUERY_POPULATION,
@@ -205,6 +207,7 @@ rule combine_chromosomes_gnn:
         expand(f"{RESDIR}/gnn/observed/chr{{chrn}}.{{{{rep}}}}.tsv", chrn=CHROMS),
     output:
         combined=f"{RESDIR}/gnn/observed/combined.rep{{rep}}.tsv",
+    priority: 100  # make sure this runs after the tree sequence is inferred
     shell:
         """
         python scripts/combine_chromosomes_gnn.py \
