@@ -29,6 +29,7 @@ analysis:
 simulation:
   demes_model: "/home/smedina/treesdemography/inference-moments-ld/models/260309-PacificConnectionFinal/maya-wayuu/results/optimization/S3_top3.yaml"
   n_sim_reps: 25              # simulation replicates per rate, for the gnn distribution under that scenario, 100 is a good default
+  n_null_reps: 500            # dedicated, larger replicate count for the null (rate=0) scenario only -- for a well-resolved null distribution without re-running the full grid at this depth
   sequence_length: 248956422   # chr1 (grch38), the longest human chromosome
   recombination_rate: 1.0e-8
 

@@ -8,6 +8,7 @@ RATES = migration_rates_grid(**config["simulation"]["migration_rates"])
 RESDIR = config["output_dir"]
 MODEL = config["simulation"]["demes_model"]
 N_SIM_REPS = config["simulation"]["n_sim_reps"]
+N_NULL_REPS = config["simulation"]["n_null_reps"]
 PANEL = config["gnn"]["panel"]
 QUERY_POPULATION = config["gnn"]["query_population"]
 SEQUENCE_LENGTH = config["simulation"]["sequence_length"]
@@ -30,6 +31,7 @@ wildcard_constraints:
     sim_rep=r"\d+",
     chrn=r"\d+",
     rep=r"\d+",
+    null_rep=r"\d+",
 
 
 rule all:
@@ -51,6 +53,7 @@ rule all:
         ),
         f"{RESDIR}/gnn/simulated_combined.tsv",
         f"{RESDIR}/gnn/observed_combined.tsv",
+        f"{RESDIR}/gnn/null_combined.tsv",
 
 
 rule rate_manifest:
@@ -261,6 +264,95 @@ rule consolidate_gnn_observed:
     priority: 100  # make sure this runs after the tree sequence is inferred
     params:
         filename_regex=r"combined\.rep(?P<rep>\d+)\.tsv",
+    shell:
+        """
+        python scripts/consolidate_gnn.py \
+            --inputs {input} \
+            --filename-regex '{params.filename_regex}' \
+            --output {output.combined}
+        """
+
+
+rule simulate_null:
+    """
+    Dedicated, larger-N simulation batch for the null scenario only
+    (rate=0, i.e. rate_idx=0 -- migration_rates_grid always includes
+    both endpoints, so this is exactly the null model). Reuses the
+    already-generated rate_0.yaml rather than re-deriving it, and
+    uses a separate replicate count (n_null_reps) so the rest of the
+    grid doesn't have to run at this depth just to resolve the null
+    distribution finely.
+    """
+    input:
+        demes_model=f"{RESDIR}/models/rate_0.yaml",
+        sample_map=config["sample_map"],
+    output:
+        ts=f"{RESDIR}/simulations/null.sim_{{null_rep}}.tsz",
+    params:
+        populations=PANEL,
+        sequence_length=SEQUENCE_LENGTH,
+        recombination_rate=RECOMBINATION_RATE,
+        # offset seeds well past the grid's sim_rep seeds so the two
+        # batches never draw identical random seeds
+        seed=lambda wildcards: int(wildcards.null_rep) + 10_000,
+    shell:
+        """
+        python scripts/simulate_tree_sequence.py \
+            --demes-model {input.demes_model} \
+            --sample-map {input.sample_map} \
+            --populations {params.populations} \
+            --sequence-length {params.sequence_length} \
+            --recombination-rate {params.recombination_rate} \
+            --seed {params.seed} \
+            --output {output.ts}
+        """
+
+
+rule compute_gnn_null:
+    """
+    Compute bootstrap GNN on one null-scenario replicate (null_rep).
+    """
+    input:
+        tree_sequence=f"{RESDIR}/simulations/null.sim_{{null_rep}}.tsz",
+        demes_model=f"{RESDIR}/models/rate_0.yaml",
+    output:
+        gnn=f"{RESDIR}/gnn/null/null.sim_{{null_rep}}.tsv",
+    params:
+        populations=PANEL,
+        query_population=QUERY_POPULATION,
+        decapitate_at=DECAPITATE_AT,
+        n_bootstrap=N_BOOTSTRAP,
+        seed=ANALYSIS_SEED,
+    shell:
+        """
+        python scripts/compute_gnn.py \
+            --tree-sequence {input.tree_sequence} \
+            --demes-model {input.demes_model} \
+            --populations {params.populations} \
+            --query-population {params.query_population} \
+            --decapitate-at {params.decapitate_at} \
+            --n-bootstrap {params.n_bootstrap} \
+            --seed {params.seed} \
+            --output {output.gnn}
+        """
+
+
+rule consolidate_gnn_null:
+    """
+    Consolidate all null-scenario replicates into one tidy,
+    population-level table (columns: reference_population,
+    proportion, null_rep) -- a well-resolved null distribution
+    independent of the main rate grid's replicate count.
+    """
+    input:
+        expand(
+            f"{RESDIR}/gnn/null/null.sim_{{null_rep}}.tsv",
+            null_rep=range(N_NULL_REPS),
+        ),
+    output:
+        combined=f"{RESDIR}/gnn/null_combined.tsv",
+    params:
+        filename_regex=r"null\.sim_(?P<null_rep>\d+)\.tsv",
     shell:
         """
         python scripts/consolidate_gnn.py \
