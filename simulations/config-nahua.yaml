@@ -28,7 +28,7 @@ analysis:
 
 simulation:
   demes_model: data/Best_Hosler.yaml
-  n_sim_reps: 100             # simulation replicates per rate, for the gnn distribution under that scenario, 100 is a good default
+  n_sim_reps: 25             # simulation replicates per rate, for the gnn distribution under that scenario, 100 is a good default
   n_null_reps: 500            # dedicated, larger replicate count for the null (rate=0) scenario only -- for a well-resolved null distribution without re-running the full grid at this depth
   sequence_length: 248956422   # chr1 (grch38), the longest human chromosome
   recombination_rate: 1.0e-8
@@ -41,8 +41,8 @@ simulation:
 
   migration_rates:
     min_rate: 0
-    max_rate: 0.02
-    n_points: 50              # linearly spaced grid, includes both endpoints
+    max_rate: 0.01
+    n_points: 100              # linearly spaced grid, includes both endpoints
 
 observed:
   chromosomes: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22]

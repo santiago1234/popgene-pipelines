@@ -54,6 +54,7 @@ rule all:
         f"{RESDIR}/gnn/simulated_combined.tsv",
         f"{RESDIR}/gnn/observed_combined.tsv",
         f"{RESDIR}/gnn/null_combined.tsv",
+        f"{RESDIR}/gnn/null_pvalue.tsv",
 
 
 rule rate_manifest:
@@ -359,4 +360,24 @@ rule consolidate_gnn_null:
             --inputs {input} \
             --filename-regex '{params.filename_regex}' \
             --output {output.combined}
+        """
+
+
+rule compute_null_pvalue:
+    """
+    Compare the observed mean (across MCMC replicates) against the
+    null (rate=0) simulated distribution, per reference population --
+    an empirical two-sided p-value / posterior predictive check.
+    """
+    input:
+        observed=f"{RESDIR}/gnn/observed_combined.tsv",
+        null=f"{RESDIR}/gnn/null_combined.tsv",
+    output:
+        pvalue=f"{RESDIR}/gnn/null_pvalue.tsv",
+    shell:
+        """
+        python scripts/compute_null_pvalue.py \
+            --observed {input.observed} \
+            --null {input.null} \
+            --output {output.pvalue}
         """
