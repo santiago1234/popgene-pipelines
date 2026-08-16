@@ -6,6 +6,10 @@ Implements:
 - ADMIXTURE
 - UMAP
 
+> Need to **project** samples onto ADMIXTURE clusters learned from a reference
+> panel, instead of a single pooled unsupervised run? See
+> [`admixture-projection/`](admixture-projection/) instead.
+
 **TODO:**
 
 - Run for all chromosomes
