@@ -1,0 +1,15 @@
+# Snakemake workflow profile for submitting this pipeline's jobs to SLURM
+# via snakemake-executor-plugin-slurm (Snakemake >=8 style; not the old
+# --cluster "sbatch ..." flag).
+#
+# Usage:
+#   conda run -n moments-ld snakemake --workflow-profile profiles/slurm --cores 40
+
+executor: slurm
+jobs: 20                        # max concurrent SLURM jobs
+slurm-status-command: squeue    # this cluster has no slurmdbd, so `sacct` can't be used for status polling
+
+default-resources:
+  slurm_partition: heavy
+  mem_mb: 4000
+  runtime: 60                   # minutes

@@ -1,0 +1,19 @@
+# Toy config: points at the simulated test-data (see test-data/simulate_test_data.py).
+# Swap `vcf` / `chrom` / `sample_metadata` for your real panel+target VCFs and metadata to run on real data.
+
+vcf: 'test-data/simulated_chr{chrn}.vcf.gz'  # per-chromosome template ({chrn} is filled in from `chrom` below)
+chrom: [1, 2]
+sample_metadata: 'test-data/sample_metadata.tsv'   # columns: sample_id, population, group (panel|target)
+
+scratch: 'scratch'
+resdir: 'results'
+
+mac: 2        # minor allele count filter
+ld: 0.3       # LD-pruning r2 threshold
+snp_frac: 0.5 # randomly keep this fraction of (MAC-filtered) SNPs before LD-pruning; 1.0 = no subsampling
+snp_seed: 42  # seed for snp_frac sampling, for reproducibility
+
+# ADMIXTURE settings
+Ks: '3-6'              # inclusive range of K to fit on the panel
+admixtureCV: false      # add --cv to the panel run (for K selection) -- off by default, slower
+admixture_cores: 10

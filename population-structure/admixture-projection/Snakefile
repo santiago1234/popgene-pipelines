@@ -1,0 +1,68 @@
+"""
+Projection ADMIXTURE pipeline.
+
+Workflow (ADMIXTURE manual, section 2.14 "Projection analysis"):
+  1. Fit plain unsupervised ADMIXTURE on a reference PANEL to learn K
+     ancestral clusters: allele frequencies (P) and the panel's own Q.
+  2. Project a separate TARGET (query) set onto that fixed P matrix
+     (`admixture -P`, using a target.K.P.in staged from panel.K.P) to
+     estimate target Q without re-learning P.
+
+See test-data/simulate_test_data.py for a toy dataset (demes model with
+4 reference populations + 4 admixed populations) to develop against.
+"""
+
+configfile: "configfiles/config-test.yaml"
+
+VCF = config["vcf"]              # per-chromosome template, e.g. 'data/chr{chrn}.vcf.gz'
+CHROMS = config["chrom"]
+SAMPLE_METADATA = config["sample_metadata"]
+SCRATCH = config["scratch"]
+RESDIR = config["resdir"]
+MAC = config["mac"]
+LD = config["ld"]
+SNPFRAC = config.get("snp_frac", 0.5)  # random SNP subsampling fraction; 1.0 = keep everything
+SNPSEED = config.get("snp_seed", 42)
+ADXCV = config["admixtureCV"]
+ADXCORES = config.get("admixture_cores", 8)
+
+Ks_range = config["Ks"]
+Ks = list(range(int(Ks_range.split("-")[0]), int(Ks_range.split("-")[1]) + 1))
+
+include: "rules/prepare.smk"
+include: "rules/admixture.smk"
+include: "rules/pong.smk"
+
+
+rule all:
+    input:
+        expand(f"{RESDIR}/panel/panel.{{k}}.Q", k=Ks),
+        expand(f"{RESDIR}/target/target.{{k}}.Q", k=Ks),
+        expand(f"{RESDIR}/admixture.{{k}}.png", k=Ks),
+
+
+rule pong_inputs:
+    input:
+        expand(f"{RESDIR}/pong/combined.{{k}}.Q", k=Ks),
+        f"{RESDIR}/pong/combined_samples.fam",
+        f"{RESDIR}/pong/popinfo.csv",
+
+
+rule plot_k:
+    input:
+        panel_fam = f"{SCRATCH}/plink/panel.fam",
+        panel_q = f"{RESDIR}/panel/panel.{{k}}.Q",
+        target_fam = f"{SCRATCH}/plink/target.fam",
+        target_q = f"{RESDIR}/target/target.{{k}}.Q",
+        meta = SAMPLE_METADATA,
+    output:
+        table = f"{RESDIR}/admixture.{{k}}.tsv",
+        plot = f"{RESDIR}/admixture.{{k}}.png",
+    shell:
+        """
+        python scripts/merge_and_plot.py \
+            --panel-fam {input.panel_fam} --panel-q {input.panel_q} \
+            --target-fam {input.target_fam} --target-q {input.target_q} \
+            --meta {input.meta} \
+            --out-table {output.table} --out-plot {output.plot}
+        """
