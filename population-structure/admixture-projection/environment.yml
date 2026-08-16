@@ -1,0 +1,18 @@
+name: admixture-projection
+channels:
+  - conda-forge
+  - bioconda
+  - defaults
+dependencies:
+  - python=3.13
+  - snakemake>=8
+  - bcftools>=1.20
+  - plink=1.9
+  - admixture
+  - pandas
+  - matplotlib
+  - msprime      # only needed to regenerate test-data/simulate_test_data.py's toy VCFs
+  - demes        # (same -- used to load the m6-All-admixture.yml model)
+  - pip
+  - pip:
+      - snakemake-executor-plugin-slurm  # optional: only needed for profiles/slurm

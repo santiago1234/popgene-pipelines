@@ -68,11 +68,11 @@ sanity check for projected `Q`, not an exact target (later migration
 pulses/continuous migration shift realized ancestry away from the founding
 proportions -- see the caveat in the script's docstring).
 
-Regenerate (needs msprime + demes + pandas -- all in the `moments-ld` conda
-env):
+Regenerate (needs msprime + demes + pandas -- all in `environment.yml`, see
+below):
 
 ```bash
-conda run -n moments-ld python test-data/simulate_test_data.py --outdir test-data
+conda run -n admixture-projection python test-data/simulate_test_data.py --outdir test-data
 ```
 
 Bump `SEQ_LENGTH` in that script if projected ancestry looks muddled
@@ -83,17 +83,24 @@ more signal).
 
 ## Running
 
-Needs `plink` (1.9), `admixture` (1.3.0) and `bcftools` on PATH, and
-`snakemake` (present in the `moments-ld` / `simulations` conda envs here).
+`environment.yml` pins everything this pipeline needs (`snakemake`,
+`bcftools`, `plink=1.9`, `admixture`, `pandas`/`matplotlib` for
+`scripts/merge_and_plot.py`, and `msprime`/`demes` to regenerate the toy
+test data) -- self-contained, doesn't depend on this machine's
+`module load` / `moments-ld` env setup:
 
 ```bash
-module load plink/1.9 admixture/1.3.0
-conda activate moments-ld   # or: conda run -n moments-ld snakemake ...
+conda env create -f environment.yml
+conda activate admixture-projection
 
 snakemake -n                              # dry run
 snakemake --cores 40                      # full run, all K in configfiles/config-test.yaml
 snakemake --cores 10 results/admixture.4.png   # just K=4
 ```
+
+(Pin `bcftools>=1.20` matters: an unpinned `bcftools` on this conda config
+resolved to a very old bioconda build (1.6) that's missing
+`libcrypto.so.1.0.0` on this system and fails to even start.)
 
 `--cores` is Snakemake's *total* core budget, not per-job -- each
 `admixture_panel`/`admixture_projection` job asks for `admixture_cores`
@@ -123,10 +130,8 @@ default-resources:
 ```
 
 ```bash
-pip install snakemake-executor-plugin-slurm   # into whichever env runs snakemake, one-time
-
-module load plink/1.9 admixture/1.3.0
-conda run -n moments-ld snakemake --workflow-profile profiles/slurm --cores 40
+conda activate admixture-projection   # environment.yml already includes snakemake-executor-plugin-slurm
+snakemake --workflow-profile profiles/slurm --cores 40
 ```
 
 Each rule is submitted as its own SLURM job (`--jobs` caps how many run at
