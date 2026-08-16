@@ -23,7 +23,12 @@ rule admixture_panel:
         cv_flag = "--cv" if ADXCV else "",
     threads: ADXCORES
     resources:
-        mem_mb = 8000,
+        mem_mb = 20000,  # K=12-15 hit OUT_OF_MEMORY at the old 8000M on 2026-08-16 (MaxRSS ~8.08GB,
+                          # right at the cgroup limit); 20000 gives generous headroom since memory
+                          # scales with K and K=15 never finished long enough to show its true peak
+        runtime = 2880,  # 48h -- panel fit on ~2000 samples x 1.8M SNPs needs far more than the
+                          # profile's 8h default to converge, especially at higher K (K=7-15
+                          # timed out at 8h on 2026-08-16; K=5/K=6 converged within it)
     shell:
         """
         admixture -j{threads} {params.cv_flag} \
@@ -75,7 +80,11 @@ rule admixture_projection:
         resdir = f"{RESDIR}/target",
     threads: ADXCORES
     resources:
-        mem_mb = 8000,
+        mem_mb = 20000,  # matches admixture_panel's bump -- projection loads the same full
+                          # SNPs x K panel P matrix (just fixed), so give it the same headroom
+        runtime = 1440,  # 24h -- P is fixed here (only Q is estimated per target individual), so
+                          # this converges faster than admixture_panel's full fit; see that rule's
+                          # runtime comment for the timeout this is guarding against
     shell:
         """
         test -f {input.pin}  # {input.pin} isn't passed on the command line -- ADMIXTURE finds it by name; fail loudly if it's missing
