@@ -18,14 +18,12 @@ availability statement for where the underlying data are deposited.
 
 Looking for the models themselves? [`models/`](models/) holds the final demographic models
 (`demes` YAML) behind the paper's demographic results -- also distributed as Supplementary Data
-S3-S5. They're produced by `moments-ld/` and consumed by `simulations/` and `moments-sfs/`
-(see the pipeline list below).
+S3-S5. 
 
 ## Pipelines, in roughly the order they're used
 
 **Local ancestry**
 - [`local-ancestry/`](local-ancestry/) -- Local ancestry inference with [Gnomix](https://github.com/AI-sandbox/gnomix)
-- [`lai-chromosome-x/`](lai-chromosome-x/) -- Chromosome X handling for local ancestry (converts genotype coding for hemizygous males)
 - [`masking-vcf-local-ancestry/`](masking-vcf-local-ancestry/) -- Mask non-target-ancestry haplotypes in a VCF using Gnomix's local ancestry calls
 
 **Population structure**
