@@ -49,6 +49,12 @@ availability statement for where the underlying data are deposited.
 | [`lift-over/`](lift-over/) | VCF coordinate liftover between genome builds |
 | [`profile/`](profile/) | Shared Snakemake SLURM executor profile used by the pipelines above |
 
+## Fitted models
+
+[`models/`](models/) holds the final demographic models (`demes` YAML) inferred with
+`moments-ld/` and consumed by `simulations/` and `moments-sfs/` -- the exact parameter files
+behind the paper's demographic results (also distributed as Supplementary Data S3-S5).
+
 ## Environment
 
 Base conda environment: [`env.yaml`](env.yaml) (bcftools, snakemake, pandas, plink, admixture,
