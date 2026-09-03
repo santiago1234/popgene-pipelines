@@ -53,3 +53,7 @@ README / `env.yaml`.
 ## Questions
 
 Open an issue, or contact the corresponding authors listed in the paper.
+
+## License
+
+Released under the MIT License. See [`LICENSE`](LICENSE) for details.
