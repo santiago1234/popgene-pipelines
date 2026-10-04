@@ -1,0 +1,30 @@
+name: local-ancestry
+channels:
+  - conda-forge
+  - bioconda
+  - defaults
+dependencies:
+  - python=3.13   # gnomix supports 3.9-3.14; upstream recommends 3.13+ for speed
+  - snakemake>=8
+  - bcftools>=1.20
+  - htslib         # bgzip / tabix
+  # gnomix (bin/gnomix/requirements.txt)
+  - matplotlib
+  - numpy
+  - pandas
+  - pyyaml
+  - scikit-allel
+  - dask>=2024.6   # scikit-allel imports dask.array; older dask breaks on numpy 2
+  - scikit-learn
+  - scipy
+  - seaborn
+  - sklearn-crfsuite
+  - tqdm
+  - xgboost
+  # simulation of toy data (test-data/)
+  - msprime
+  - demes
+  - pip
+  - pip:
+      - uncertainty-calibration
+      - snakemake-executor-plugin-slurm  # optional: only needed for profiles/slurm

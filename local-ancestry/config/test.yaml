@@ -1,0 +1,12 @@
+# Toy run on simulated chr22 (see test-data/simulate_test_data.py):
+#   snakemake --configfile config/test.yaml --cores 10
+gnomix_config: "config/gnomix_test.yaml"
+scratch: "/home/smedina/scratch/local-ancestry-test/scratch"
+sample_map_file: "test-data/data/reference-panel.txt"
+query_samples: "test-data/data/query_samples.txt"
+vcf: "test-data/data/simulated_chr{chrn}.vcf.gz"
+genetic_map: "test-data/data/plink.chr{chrn}.map"
+chroms: [22]
+phase: True
+mac: 1
+resulstdir: "/home/smedina/scratch/local-ancestry-test/results"

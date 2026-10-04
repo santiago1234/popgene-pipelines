@@ -16,6 +16,10 @@ rule train_model:
     threads: 30
     shell:
         """
+        # gnomix parallelizes with one process per core (n_cores); without this
+        # every worker also spawns a full BLAS/OpenMP thread pool -> massive
+        # oversubscription (10 workers x 21 threads on 10 cores).
+        export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
         python bin/gnomix/gnomix.py \
             {input.query_file} \
             {params.output_folder} \
