@@ -8,10 +8,11 @@ This is a [Snakemake](https://snakemake.readthedocs.io/) pipeline for running lo
 
 ### 1. **Activate Conda Environment**
 
-Before running the pipeline, activate the `gnomix` Conda environment:
+Create (once) and activate the `local-ancestry` Conda environment (Python 3.13, Snakemake, bcftools and the Gnomix dependencies):
 
 ```bash
-conda activate gnomix
+conda env create -f envs/local-ancestry.yaml
+conda activate local-ancestry
 ```
 
 [Check these notes](bin/README.md), as I have to change some parameters in the gnomix bin code,
@@ -25,6 +26,20 @@ config/config.yaml
 ```
 
 This file defines input paths, model parameters, reference panels, and runtime options.
+
+### 3. **Test on simulated data**
+
+`test-data/simulate_test_data.py` simulates a toy chr22 under the
+[`m2-Mexico-admixture.yml`](https://github.com/santiago1234/mxb-genomes/blob/main/models/m2-Mexico-admixture.yml)
+model: 30 individuals each of IBS, CHB, YRI and MXB (reference panel) plus 30 MXL (query).
+It also writes the true local ancestry tracts of every MXL haplotype (`truth_local_ancestry.tsv`).
+To simulate (if needed) and run the whole pipeline on it as a Slurm job:
+
+```bash
+sbatch test-data/run_test.sbatch   # uses config/test.yaml + config/gnomix_test.yaml
+```
+
+Outputs go to `~/scratch/local-ancestry-test/`.
 
 ---
 

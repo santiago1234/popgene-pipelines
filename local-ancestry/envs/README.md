@@ -1,4 +1,4 @@
 ```bash
-mamba env create -f gnomix.yaml
-pip install uncertainty-calibration
+conda env create -f local-ancestry.yaml
+conda activate local-ancestry
 ```
