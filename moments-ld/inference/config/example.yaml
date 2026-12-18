@@ -1,0 +1,10 @@
+# Example config of the inference workflow (run from moments-ld/: snakemake --snakefile inference/Snakefile --configfile inference/config/example.yaml)
+ld_stats:   'example-data/results/ld-stats/bootstrapped_ld_stats.pkl'   # output of ld_stats
+scratch:    '/data/tmp/smedina/250331-MomentsLD'                        # one file for each optimization run
+resultsdir: 'example-data/results'                                     # best fit of each model and its plots
+nruns: 1                                                               # optimizations for each model
+# Models: name -> graph (demes YAML) and params (inference options YAML)
+models:
+  model_A:
+    graph: 'example-data/model_A.yaml'
+    params: 'example-data/params_A.yaml'

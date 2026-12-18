@@ -74,11 +74,21 @@ python -m pip install -e .
 
 ## Pipeline Overview
 
+| Folder | What it does |
+|---|---|
+| [`ld_stats/`](ld_stats) | LD statistics from the VCF: `bootstrapped_ld_stats.pkl` (and one pickle for each chunk) |
+| [`inference/`](inference) | several optimizations for each model, the best fit, and its plots |
+| [`fine_tune/`](fine_tune), [`likelihood_profile/`](likelihood_profile), [`confidence_intervals/`](confidence_intervals), [`modelcheck/`](modelcheck) | the other steps (see each folder) |
+| [`scripts/`](scripts) | shared scripts: `inference.py` (one optimization), `vizualize_model.py`, `find_best_inference.py` |
+
+Before 2026-12-18 (commit `236a4bd`), the LD statistics and the inference were one Snakefile at the top of `moments-ld/`.
+Old configs still work: give `--snakefile ld_stats/Snakefile` for the data (the default `chunk_set` is the old `3mb`).
+
 ### 1. Computing LD Statistics
 
 **Files:**
-- [Snakefile](Snakefile)
-- [Config](configfiles/config-data.yaml)
+- [Snakefile](ld_stats/Snakefile)
+- [Config](ld_stats/config/example.yaml)
 
 This stage computes two-locus LD statistics from VCF data.
 
@@ -88,19 +98,28 @@ This stage computes two-locus LD statistics from VCF data.
    - Keep only biallelic SNPs.  
 
 2. **Genome chunking**
-   - The genome is divided into 969 chunks of 3 Mb that cover the autosomes. 60 low-density chunks are excluded (909 chunks).  
-   - Each chunk is defined by a BED file, e.g. [`data/chunks_bed/chunk_20.bed`](data/chunks_bed/chunk_20.bed).  
+   - The genome is divided into windows (chunk sets `3mb` and `5mb`). A window is kept if it has data (genome mask) and enough recombination.
+   - See [`ld_stats/data/README.md`](ld_stats/data/README.md): the chunk sets, how to make them, and why.  
 
 3. **LD computation**
    - Compute LD statistics independently for each genomic chunk.  
    - Results are later aggregated across chunks.
 
 ```bash
-snakemake  \
-    --executor slurm  --default-resources slurm_partition=heavy \
+snakemake \
+    --snakefile ld_stats/Snakefile \
+    --configfile ld_stats/config/example.yaml \
+    --executor slurm --default-resources slurm_partition=heavy \
     --keep-going \
-    --configfile=/mnt/home_users/smedina/treesdemography/inference-moments-ld/models/251003-SouthAmericanBranch/guajira/config-data.yaml \
-    -j80 all
+    -j80
+```
+
+Then fit the models (config: [`inference/config/example.yaml`](inference/config/example.yaml), key `ld_stats` = the pickle):
+
+```bash
+snakemake --snakefile inference/Snakefile --configfile inference/config/example.yaml
+```
+
 ---
 
 ### 2. Model Optimization
@@ -134,9 +153,9 @@ This step quantifies uncertainty in inferred parameters and provides 95 % confid
 
 Written on 2026-12-18, after the change of the bins (project `revision-nature-mxbgenomes`, experiment `261218-ld_long_bins`).
 
-**Targets**
-- `snakemake` (target `all`) computes only the LD statistics (`ld-stats/bootstrapped_ld_stats.pkl`).
-- `snakemake inference` fits the models. It needs `models` and `nruns` in the config.
+**Workflows**
+- `ld_stats/Snakefile` computes only the LD statistics (`ld-stats/bootstrapped_ld_stats.pkl`).
+- `inference/Snakefile` fits the models to a pickle (config keys `ld_stats`, `models`, `nruns`).
 
 **Recombination bins**
 - Set the bins in one place only: the config key `r_bins` (bin edges, raw r, not cM). Without the key, the bins are `np.logspace(-6, -3, 15)` (14 bins, r = 1e-6 to 1e-3).
@@ -144,14 +163,16 @@ Written on 2026-12-18, after the change of the bins (project `revision-nature-mx
   Before 2026-12-18, the 5 scripts had the bins written in the code. If one script changed and another did not, the model used bins that were not the bins of the data, with no error.
 - Write `1.0e-06` in the YAML, not `1e-06`: YAML 1.1 reads `1e-06` as text.
 - The time scale of each bin, and why the default stops at 1e-3: see the section "Recombination bins set the time scale" at the top.
-- To compare with old LD statistics, keep the old edges and add the new edges after them. Then the old bins must give the same sums.
+- To check new code against old LD statistics, keep the old edges, add the new edges after them, and use the same chunks (`3mb`). Then the old bins must give the same sums.
 - More bins make each evaluation of the model slower (moments computes the model at each edge).
 
-**Chunks**
-- moments counts only the pairs of SNPs in the same chunk. At r = 1e-2 (approximately 1 Mb), a chunk of 3 Mb loses approximately 1/3 of the pairs. This adds noise, not bias.
-- The bins are in genetic distance, the chunks in base pairs. A chunk in a region with low recombination has few pairs in the long bins.
-- The chunks are also the blocks of the bootstrap. With long bins, nearby blocks are more correlated. The variance can be a little too small.
-- `chunks` and `chroms` (optional config keys) select a subset for a pilot. The first chunk of the list runs alone: it makes the h5 file.
+**Chunks** (details: [`ld_stats/data/README.md`](ld_stats/data/README.md))
+- moments counts only the pairs of SNPs in the same chunk. A small chunk loses many pairs at long distances, and a chunk with little recombination has few pairs in the long bins.
+- The chunks are also the blocks of the bootstrap. The number of blocks must be much larger than the number of statistics in a bin (210 for 5 populations).
+- For r up to 1e-2, use `chunk_set: 5mb` (538 blocks of 5 Mb; Aaron Ragsdale: "fewer blocks and extend them a bit").
+  With chunks other than `3mb`, the data of the old bins also change: the log-likelihoods cannot be compared with the old fits.
+- With long bins, nearby blocks are more correlated. The variance can be a little too small.
+- `chroms` and `chunk_ids` (optional config keys) select a subset for a pilot. The first chunk of the list runs alone: it makes the h5 file.
 
 **Admixture LD**
 - The LD from a recent admixture (for example, the European admixture approximately 400 years ago) decays slowly with r. In the long bins, it is a large part of the signal, mainly in `Dz`.

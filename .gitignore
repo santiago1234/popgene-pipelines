@@ -263,3 +263,7 @@ po/*~
 # RStudio Connect folder
 rsconnect/
 
+
+# Chunk tables of moments-ld: small metadata that the ld_stats workflow reads
+!moments-ld/ld_stats/data/chunks_*/chunks.csv
+!moments-ld/ld_stats/data/chunks_*/beds/*.bed

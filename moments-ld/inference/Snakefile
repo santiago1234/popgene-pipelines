@@ -1,0 +1,16 @@
+# Fit demographic models to LD statistics (moments.LD): nruns optimizations for each model, then the best fit and its plots.
+# The LD statistics come from ../ld_stats (bootstrapped_ld_stats.pkl). The fits use the bins stored in the pickle.
+SCRATCH    = config['scratch']
+RESULTSDIR = config['resultsdir']
+LD_STATS   = config['ld_stats']          # bootstrapped_ld_stats.pkl
+N_runs     = list(range(1, config['nruns'] + 1))
+SCRIPTS    = f"{workflow.basedir}/../scripts"   # shared scripts (also used by fine_tune and likelihood_profile)
+
+
+rule all:
+    input:
+        models = expand(f"{RESULTSDIR}/inference/{{model}}.yaml", model=config["models"].keys()),
+        plots  = expand(f"{RESULTSDIR}/inference/{{model}}_ld_plot.png", model=config["models"].keys()),
+
+
+include: 'rules/inference.smk'

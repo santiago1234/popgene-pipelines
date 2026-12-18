@@ -1,0 +1,41 @@
+# LD statistics (moments.LD) from a VCF, with a bootstrap over genome chunks.
+# Output: {resultsdir}/ld-stats/bootstrapped_ld_stats.pkl. The inference is in ../inference.
+import numpy as np
+import pandas as pd
+
+MASK       = config['mask']
+SCRATCH    = config['scratch']
+RESULTSDIR = config['resultsdir']
+VCF        = config['vcf']
+POPFILE    = config['popfile']
+RECMAP     = config['recmap']
+SCRIPTS    = f"{workflow.basedir}/scripts"
+
+# Recombination bin edges (raw r, not cM). The only place where the bins are set:
+# the pickle stores them, and the inference scripts read them from the pickle.
+# Default: 15 edges, 14 bins, r = 1e-6 to 1e-3 (the bins of all the fits before 2026-12).
+R_BINS = config.get('r_bins', list(np.logspace(-6, -3, 15)))
+
+CHROMS = config.get('chroms', list(range(1, 23)))
+
+# Genome chunks (also the bootstrap blocks): data/chunks_<chunk_set>/ (chunks.csv and beds/), made by scripts/make_chunks.py.
+# 3mb: the chunks of all the data before 2026-12 (manual exclusion list). 5mb: the chunks for r up to 1e-2. See data/README.md.
+CHUNKS_DIR  = f"{workflow.basedir}/data/chunks_{config.get('chunk_set', '3mb')}"
+CHUNKS_BED  = f"{CHUNKS_DIR}/beds"
+CHUNK_TABLE = pd.read_csv(f"{CHUNKS_DIR}/chunks.csv")
+KEPT        = CHUNK_TABLE[CHUNK_TABLE['keep'] & CHUNK_TABLE['chrom'].isin([f"chr{c}" for c in CHROMS])]
+# Optional `chunk_ids`: a subset of the kept chunks (for a test).
+CHUNKS      = config.get('chunk_ids', KEPT['chunk'].tolist())
+FIRST_CHUNK = CHUNKS[0]
+
+wildcard_constraints:
+    chunk = r"\d+",
+    chrn  = r"\d+",
+
+
+rule all:
+    input:
+        ld_stats = f"{RESULTSDIR}/ld-stats/bootstrapped_ld_stats.pkl",
+
+
+include: 'rules/process_data.smk'
