@@ -29,8 +29,8 @@ def main():
     plt.savefig(args.model_fig, dpi=600)
     plt.close(fig)
 
-    # Generate LD decay curves
-    r_bins = np.logspace(-6, -3, 15)
+    # Generate LD decay curves at the bin edges of the data
+    r_bins = np.array([b[0] for b in mv["bins"]] + [mv["bins"][-1][1]])
     y = moments.Demes.LD(
         model,
         sampled_demes=mv['pops'],

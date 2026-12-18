@@ -31,7 +31,6 @@ def get_ld_stats(vcf_file, bed_file, rec_map_file, pop_file, r_bins=None):
     pops = get_pops(pop_file)
     if r_bins is None:
         r_bins = np.logspace(-6, -3, 15)
-        #r_bins = np.concatenate(([0], r_bins))
 
     return moments.LD.Parsing.compute_ld_statistics(
         vcf_file=vcf_file,
@@ -52,6 +51,9 @@ def main():
     parser.add_argument('--pop_file', required=True, help='Path to the population file.')
     parser.add_argument('--rec_maps_dir', required=True, help='Directory with recombination map files.')
     parser.add_argument('--output', required=True, help='Path to save the output LD statistics as a pickle object.')
+    parser.add_argument('--r_bins', type=float, nargs='+', default=None,
+                        help='Recombination bin edges (raw r, not cM). Default: np.logspace(-6, -3, 15). '
+                             'The pickle stores the bins; the inference scripts read them from it.')
 
     args = parser.parse_args()
 
@@ -63,7 +65,8 @@ def main():
         vcf_file=args.vcf_file,
         bed_file=args.bed_file,
         rec_map_file=rec_map_file,
-        pop_file=args.pop_file
+        pop_file=args.pop_file,
+        r_bins=None if args.r_bins is None else np.array(args.r_bins)
     )
 
     with open(args.output, 'wb') as f:

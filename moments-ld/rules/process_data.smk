@@ -18,7 +18,7 @@ rule preprocess_vcf:
         temp(f"{SCRATCH}/vcfs/preprocc_chr{{chrn}}.vcf.gz"),
         temp(f"{SCRATCH}/vcfs/preprocc_chr{{chrn}}.vcf.gz.tbi")
     log:
-        "logs/preprocess_chr{chrn}.log"
+        f"{SCRATCH}/logs/preprocess_chr{{chrn}}.log"
     shell:
         """
         bcftools view -R {input.mask} -S {input.samples} \
@@ -53,6 +53,9 @@ rule process_rec_map:
         awk 'BEGIN {{OFS="\t"}} FNR == 1 {{print "pos", "cM"}} FNR > 1 {{print $1, $3}}' {input} > {output}
         """
 
+ruleorder: compute_ld_in_first_chunk > compute_ld_stats
+
+
 rule compute_ld_in_first_chunk:
     """
     I first compute the first chunk because the ld stats computation
@@ -61,25 +64,30 @@ rule compute_ld_in_first_chunk:
     """
     input:
         vcf = f"{SCRATCH}/vcfs/preprocc.vcf.gz",
-        bed = "data/chunks_bed/chunk_1.bed",
+        bed = f"{CHUNKS_BED}/chunk_{FIRST_CHUNK}.bed",
         pop_file = POPFILE,
         rec_maps = expand(f'{SCRATCH}' + '/recmaps/chr{chrn}.txt', chrn=CHROMS)
     output:
-        f"{SCRATCH}/ld_stats/ld_stats_chunk_1.pkl",
+        f"{SCRATCH}/ld_stats/ld_stats_chunk_{FIRST_CHUNK}.pkl",
         f"{SCRATCH}/vcfs/preprocc.h5"
     params:
-        rec_maps_dir = f'{SCRATCH}/recmaps'
+        rec_maps_dir = f'{SCRATCH}/recmaps',
+        r_bins       = " ".join(repr(float(r)) for r in R_BINS),
     log:
-        f"{SCRATCH}/logs/compute_ld_stats_chunk_1.log"
+        f"{SCRATCH}/logs/compute_ld_stats_chunk_{FIRST_CHUNK}.log"
+    benchmark:
+        f"{SCRATCH}/logs/compute_ld_stats_chunk_{FIRST_CHUNK}.benchmark.tsv"
     resources:
-        mem_mb=50000
+        mem_mb  = config.get('first_chunk_mem_mb', 50000),
+        runtime = config.get('ld_runtime', 240),
     shell:
         """
-        python scripts/compute_ld_statistics.py \
+        python {SCRIPTS}/compute_ld_statistics.py \
             --vcf_file {input.vcf} \
             --bed_file {input.bed} \
             --pop_file {input.pop_file} \
             --rec_maps_dir {params.rec_maps_dir} \
+            --r_bins {params.r_bins} \
             --output {output[0]} &> {log}
         """
 
@@ -87,24 +95,29 @@ rule compute_ld_stats:
     input:
         vcf = f"{SCRATCH}/vcfs/preprocc.vcf.gz",
         h5 = f"{SCRATCH}/vcfs/preprocc.h5",
-        bed = "data/chunks_bed/chunk_{chunk}.bed",
+        bed = f"{CHUNKS_BED}/chunk_{{chunk}}.bed",
         pop_file = POPFILE,
         rec_maps = expand(f'{SCRATCH}' + '/recmaps/chr{chrn}.txt', chrn=CHROMS)
     output:
         f"{SCRATCH}/ld_stats/ld_stats_chunk_{{chunk}}.pkl"
     params:
-        rec_maps_dir = f'{SCRATCH}/recmaps'
+        rec_maps_dir = f'{SCRATCH}/recmaps',
+        r_bins       = " ".join(repr(float(r)) for r in R_BINS),
     log:
         f"{SCRATCH}/logs/compute_ld_stats_chunk_{{chunk}}.log"
+    benchmark:
+        f"{SCRATCH}/logs/compute_ld_stats_chunk_{{chunk}}.benchmark.tsv"
     resources:
-        mem_mb=10000
+        mem_mb  = config.get('ld_mem_mb', 10000),
+        runtime = config.get('ld_runtime', 240),
     shell:
         """
-        python scripts/compute_ld_statistics.py \
+        python {SCRIPTS}/compute_ld_statistics.py \
             --vcf_file {input.vcf} \
             --bed_file {input.bed} \
             --pop_file {input.pop_file} \
             --rec_maps_dir {params.rec_maps_dir} \
+            --r_bins {params.r_bins} \
             --output {output} &> {log}
         """
 
@@ -116,10 +129,12 @@ rule bootstrap_ld_stats:
         f"{RESULTSDIR}/ld-stats/bootstrapped_ld_stats.pkl"
     params:
         input_dir = f'{SCRATCH}/ld_stats'
+    log:
+        f"{SCRATCH}/logs/bootstrap_ld_stats.log"
     shell:
         """
-        python scripts/load_region_ld_stats.py \
+        python {SCRIPTS}/load_region_ld_stats.py \
             --input_dir {params.input_dir} \
-            --output_file {output}
+            --output_file {output} &> {log}
         """
 

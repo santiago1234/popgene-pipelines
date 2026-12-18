@@ -60,7 +60,7 @@ This stage computes two-locus LD statistics from VCF data.
    - Keep only biallelic SNPs.  
 
 2. **Genome chunking**
-   - The genome is divided into ~100 chunks (~32 Mb each) covering the autosomes.  
+   - The genome is divided into 969 chunks of 3 Mb that cover the autosomes. 60 low-density chunks are excluded (909 chunks).  
    - Each chunk is defined by a BED file, e.g. [`data/chunks_bed/chunk_20.bed`](data/chunks_bed/chunk_20.bed).  
 
 3. **LD computation**
@@ -101,6 +101,41 @@ Once a well-fitting model is obtained, confidence intervals for parameter estima
 This step quantifies uncertainty in inferred parameters and provides 95 % confidence intervals for reporting.
 
 ---
+
+## Recombination bins and other details (read before a new run)
+
+Written on 2026-12-18, after the change of the bins (project `revision-nature-mxbgenomes`, experiment `261218-ld_long_bins`).
+
+**Targets**
+- `snakemake` (target `all`) computes only the LD statistics (`ld-stats/bootstrapped_ld_stats.pkl`).
+- `snakemake inference` fits the models. It needs `models` and `nruns` in the config.
+
+**Recombination bins**
+- Set the bins in one place only: the config key `r_bins` (bin edges, raw r, not cM). Without the key, the bins are `np.logspace(-6, -3, 15)` (14 bins, r = 1e-6 to 1e-3).
+- The pickle stores the bins (`bins` key). `inference.py`, `vizualize_model.py`, `confidence_intervals/scripts/bootstrap_inference.py`, and `fine_tune/scripts/confidence_intervals.py` read the edges from the pickle.
+  Before 2026-12-18, the 5 scripts had the bins written in the code. If one script changed and another did not, the model used bins that were not the bins of the data, with no error.
+- Write `1.0e-06` in the YAML, not `1e-06`: YAML 1.1 reads `1e-06` as text.
+- The limit of 1e-3 has no biological or statistical reason (Aaron Ragsdale, 2026-12-18). It comes from the aims of the examples (deep history) and from the parsing time.
+  LD at distance r gives information on approximately the last 1/(2r) to 1/r generations. Thus, 1e-3 sees approximately the last 15-30 ka, and r up to 1e-2 adds approximately 1.5-15 ka.
+- To compare with old LD statistics, keep the old edges and add the new edges after them. Then the old bins must give the same sums.
+- More bins make each evaluation of the model slower (moments computes the model at each edge).
+
+**Chunks**
+- moments counts only the pairs of SNPs in the same chunk. At r = 1e-2 (approximately 1 Mb), a chunk of 3 Mb loses approximately 1/3 of the pairs. This adds noise, not bias.
+- The bins are in genetic distance, the chunks in base pairs. A chunk in a region with low recombination has few pairs in the long bins.
+- The chunks are also the blocks of the bootstrap. With long bins, nearby blocks are more correlated. The variance can be a little too small.
+- `chunks` and `chroms` (optional config keys) select a subset for a pilot. The first chunk of the list runs alone: it makes the h5 file.
+
+**Admixture LD**
+- The LD from a recent admixture (for example, the European admixture approximately 400 years ago) decays slowly with r. In the long bins, it is a large part of the signal, mainly in `Dz`.
+  An error in the model of the admixture, or an ancestry that is not in the model, shows mostly in the long bins.
+
+**Resources (calibrate with the benchmarks, `{scratch}/logs/*.benchmark.tsv`)**
+- r up to 1e-3 (2025): 30-95 minutes and 7 GB for each chunk. Approximately 1 minute counts the pairs; the rest computes the statistics.
+- Config keys: `ld_mem_mb`, `ld_runtime` (minutes), `first_chunk_mem_mb`.
+
+**Not fixed yet**
+- `scripts/inference.py` uses `normalization=0` (the first population of the pickle) and `maxiter=5000`, written in the code.
 
 ## Notes
 

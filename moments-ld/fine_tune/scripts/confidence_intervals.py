@@ -43,8 +43,8 @@ def main():
         num_pops=len(ld_data["pops"])
     )
 
-    # Binned recombination distances
-    bins = np.logspace(-6, -3, 15)
+    # Recombination bin edges: read from the data, so that the model and the data use the same bins
+    bins = np.array([b[0] for b in ld_data["bins"]] + [ld_data["bins"][-1][1]])
 
     # Remove unwanted stats
     stats = [[x for x in inner if x not in ("pi2_0_0_0_0", "H_0_0")] for inner in ld_data['stats']]

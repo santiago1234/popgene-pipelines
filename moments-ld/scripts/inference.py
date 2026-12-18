@@ -61,12 +61,13 @@ def main():
 
     args = parser.parse_args()
 
-    # === Fixed recombination bins ===
-    r_bins = np.logspace(-6, -3, 15)
-
     # === Load LD statistics ===
     with open(args.ld_stats, 'rb') as f:
         ld_data = pickle.load(f)
+
+    # === Recombination bin edges: read from the data, so that the model and the data use the same bins ===
+    r_bins = np.array([b[0] for b in ld_data["bins"]] + [ld_data["bins"][-1][1]])
+    print("Recombination bin edges:", r_bins)
 
     means, varcovs = moments.LD.Inference.remove_normalized_data(
         ld_data["means"],
@@ -88,7 +89,7 @@ def main():
         verbose=args.verbose,
         perturb=args.perturb,
         log=True,
-        maxiter=10000,
+        maxiter=5000,
         overwrite=True,
         method=args.method
     )

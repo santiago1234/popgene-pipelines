@@ -1,3 +1,13 @@
+# Inference (optional): included only if the config has `models`. Run it with `snakemake inference`.
+N_runs = list(range(1, config['nruns'] + 1))
+
+
+rule inference:
+    input:
+        models = expand(f"{RESULTSDIR}/inference/{{model}}.yaml", model=config["models"].keys()),
+        plots  = expand(f"{RESULTSDIR}/inference/{{model}}_ld_plot.png", model=config["models"].keys()),
+
+
 rule run_inference:
     input:
         ld_stats=f"{RESULTSDIR}/ld-stats/bootstrapped_ld_stats.pkl",
@@ -12,7 +22,7 @@ rule run_inference:
         f"{SCRATCH}/inference/{{model}}_run{{runid}}.log"
     shell:
         """
-        python scripts/inference.py \
+        python {SCRIPTS}/inference.py \
             --demes-graph {input.graph} \
             --params {input.parameters} \
             --ld-stats {input.ld_stats} \
@@ -34,7 +44,7 @@ rule select_best_inference:
         mkdir -p $(dirname {output.best_yaml})
 
         # Run the script to find the best .csv file
-        best_csv=$(python scripts/find_best_inference.py {input.inferences})
+        best_csv=$(python {SCRIPTS}/find_best_inference.py {input.inferences})
 
         # Remove .csv extension to get base path
         base_prefix=${{best_csv%.csv}}
@@ -57,7 +67,7 @@ rule visualize_results:
         f"{RESULTSDIR}/inference/{{model}}_visualization.log"
     shell:
         """
-        python scripts/vizualize_model.py \
+        python {SCRIPTS}/vizualize_model.py \
             --model {input.model} \
             --ld-stats {input.ld_stats} \
             --model-fig {output.model_fig} \

@@ -73,7 +73,6 @@ def main():
 
     # --- Fixed constants ---
     NORM_IDX = 0
-    r_bins = np.logspace(-6, -3, 15)
 
     # --- Basic checks ---
     if not os.path.isdir(args.input_dir):
@@ -93,6 +92,9 @@ def main():
 
     # Build bootstrap-ready dataset & metadata
     mv = moments.LD.Parsing.bootstrap_data(region_stats)
+
+    # Recombination bin edges: read from the data, so that the model and the data use the same bins
+    r_bins = np.array([b[0] for b in mv["bins"]] + [mv["bins"][-1][1]])
 
 
     # Remove normalization from aggregated data to get varcovs aligned
