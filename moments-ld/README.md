@@ -28,6 +28,34 @@ estimation of linkage disequilibrium from unphased data.* **Mol. Biol. Evol.**
 
 ---
 
+## ⚠️ Recombination bins set the time scale: deep or recent history
+
+**The recombination bins decide which period of history the LD statistics can see.** Choose them for the question, before you compute the data.
+
+LD between two loci at recombination distance r decays at the rate r + 1/(2N) per generation (Ragsdale & Gravel 2019, Eq. 2).
+Thus, as a rule of thumb, the LD at distance r gives information on approximately the last 1/(2r) to 1/r generations:
+
+| r (bin) | Distance (approximately) | Generations | Years (29 years per generation) |
+|---|---|---|---|
+| 1e-5 | 1 kb | 50,000–100,000 | 1.5–2.9 Ma |
+| 1e-4 | 10 kb | 5,000–10,000 | 145–290 ka |
+| 1e-3 | 100 kb | 500–1,000 | 15–29 ka |
+| 1e-2 | 1 Mb (approximately 1 cM) | 50–100 | 1.5–2.9 ka |
+
+- **Short distances (small r) see deep history. Long distances (large r) see recent history.**
+- **The largest bin sets the most recent period with time information.** With the default bins (r = 1e-6 to 1e-3), the data see mostly 15–30 ka and older.
+  For events of the last ~15 ka (recent splits, migrations, bottlenecks), the data give the *quantity* of drift, but little information on *when* it occurred.
+  Then the split times and the population sizes can make a ridge (an old split with a large Ne fits as well as a young split with a small Ne).
+- **The default stops at 1e-3 for no biological or statistical reason.** It comes from the aims of the moments.LD examples (deep history) and from the parsing time
+  (Aaron Ragsdale, 2026-12-18). For recent history, add bins up to r = 1e-2. The statistics are noisier, but they have signal.
+- **Large r has costs:** more SNP pairs (longer parsing), more admixture LD (mainly in `Dz`), and more pairs lost at the edges of the chunks.
+  See "Recombination bins and other details" below.
+- Set the bins in the config (`r_bins`). The pickle stores them, and the inference reads them from the pickle.
+
+The values are approximate. For small r, the drift term 1/(2N) dominates the decay, and the period depends on the population sizes.
+
+---
+
 ## Environment Setup
 
 ```bash
@@ -115,8 +143,7 @@ Written on 2026-12-18, after the change of the bins (project `revision-nature-mx
 - The pickle stores the bins (`bins` key). `inference.py`, `vizualize_model.py`, `confidence_intervals/scripts/bootstrap_inference.py`, and `fine_tune/scripts/confidence_intervals.py` read the edges from the pickle.
   Before 2026-12-18, the 5 scripts had the bins written in the code. If one script changed and another did not, the model used bins that were not the bins of the data, with no error.
 - Write `1.0e-06` in the YAML, not `1e-06`: YAML 1.1 reads `1e-06` as text.
-- The limit of 1e-3 has no biological or statistical reason (Aaron Ragsdale, 2026-12-18). It comes from the aims of the examples (deep history) and from the parsing time.
-  LD at distance r gives information on approximately the last 1/(2r) to 1/r generations. Thus, 1e-3 sees approximately the last 15-30 ka, and r up to 1e-2 adds approximately 1.5-15 ka.
+- The time scale of each bin, and why the default stops at 1e-3: see the section "Recombination bins set the time scale" at the top.
 - To compare with old LD statistics, keep the old edges and add the new edges after them. Then the old bins must give the same sums.
 - More bins make each evaluation of the model slower (moments computes the model at each edge).
 
