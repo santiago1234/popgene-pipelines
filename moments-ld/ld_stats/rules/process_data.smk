@@ -91,9 +91,45 @@ rule compute_ld_in_first_chunk:
             --output {output[0]} &> {log}
         """
 
+rule count_chunk_variants:
+    """
+    Number of variants in each chunk, for the memory of compute_ld_stats.
+    """
+    input:
+        vcf    = f"{SCRATCH}/vcfs/preprocc.vcf.gz",
+        chunks = f"{CHUNKS_DIR}/chunks.csv",
+    output:
+        csv = f"{SCRATCH}/chunk_variants.csv",
+    log:
+        f"{SCRATCH}/logs/count_chunk_variants.log"
+    shell:
+        """
+        python {SCRIPTS}/count_chunk_variants.py \
+            --vcf {input.vcf} \
+            --chunks {input.chunks} \
+            --out {output.csv} 2> {log}
+        """
+
+
+def ld_mem_mb(wildcards, input, attempt):
+    """
+    Memory (MB) of one chunk. With `ld_mem_model` in the config: a power law of the
+    number of variants, mem = ref_mem_mb * (nvar / ref_nvar)^exponent * margin.
+    Without it: `ld_mem_mb`. Each retry (--retries) multiplies the memory by `attempt`.
+    """
+    model = config.get("ld_mem_model")
+    if model is None:
+        return config.get("ld_mem_mb", 10000) * attempt
+    counts = pd.read_csv(input.nvar, index_col="chunk")
+    nvar = counts.loc[int(wildcards.chunk), "nvar"]
+    mem = model["ref_mem_mb"] * (nvar / model["ref_nvar"]) ** model["exponent"] * model["margin"]
+    return int(max(mem, model.get("min_mem_mb", 2000)) * attempt)
+
+
 rule compute_ld_stats:
     input:
         vcf = f"{SCRATCH}/vcfs/preprocc.vcf.gz",
+        nvar = f"{SCRATCH}/chunk_variants.csv",
         h5 = f"{SCRATCH}/vcfs/preprocc.h5",
         bed = f"{CHUNKS_BED}/chunk_{{chunk}}.bed",
         pop_file = POPFILE,
@@ -108,8 +144,9 @@ rule compute_ld_stats:
     benchmark:
         f"{SCRATCH}/logs/compute_ld_stats_chunk_{{chunk}}.benchmark.tsv"
     resources:
-        mem_mb  = config.get('ld_mem_mb', 10000),
-        runtime = config.get('ld_runtime', 240),
+        mem_mb  = ld_mem_mb,
+        # With --retries, a chunk that fails (memory or time) runs again with 2x, then 3x.
+        runtime = lambda wc, attempt: config.get('ld_runtime', 240) * attempt,
     shell:
         """
         python {SCRIPTS}/compute_ld_statistics.py \

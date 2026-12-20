@@ -35,7 +35,8 @@ def get_ld_stats(vcf_file, bed_file, rec_map_file, pop_file, r_bins=None):
     return moments.LD.Parsing.compute_ld_statistics(
         vcf_file=vcf_file,
         bed_file=bed_file,
-        chromosome=chrom,
+        # moments >= 1.7 refuses the 'chr' prefix; it removes it from the VCF and BED names itself
+        chromosome=chrom.removeprefix("chr"),
         rec_map_file=rec_map_file,
         map_name='cM',
         pop_file=pop_file,
